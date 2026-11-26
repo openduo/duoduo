@@ -434,13 +434,19 @@ The daemon tells the main session about three events, at most once per share.
 | notice | what already happened | what to do |
 | --- | --- | --- |
 | five wrong PINs | the share was ended; its link and PIN no longer work | tell the owner it ended and why (someone guessing, or a holder mistyping). Start a new share only if they ask; the new one has a new link and PIN |
-| the tunnel stopped while the share was live | the link no longer reaches the host; the other kind, if running, is not affected | run `--status`, then list tunnels with `pgrep -fl "tailcat serve"`. End only leftovers: a tunnel whose port (the last argument) nothing listens on any more (`lsof -nP -iTCP:<port> -sTCP:LISTEN` prints nothing). Never end the tunnel of a share that is still running. If unsure, run `--stop`, end every remaining `tailcat serve`, then start again what the owner still wants. Tell the owner, and start a new share if they still want one |
+| the tunnel stopped while the share was live | the link no longer reaches the host; the other kind, if running, is not affected | run `--status`. `duoduo dashboard share --stop` is the normal way to end a tunnel; a leftover `tailcat serve` process is possible only after a daemon crash. To look for one, list tunnels by command line with `pgrep -fl "tailcat serve"`: each one's last argument is `1:<socket path>`, and a share listens on a Unix socket, not on any TCP port. Never end the tunnel of a share that is still running. If unsure, run `--stop`, end every remaining `tailcat serve`, then start again what the owner still wants. Tell the owner, and start a new share if they still want one |
 | a request asked for something the public view never serves | the daemon refused it and answered nothing; the share is still live | tell the owner. If they did not expect it, run `--stop --public` |
 
 ### Errors
 
-- `tailcat ... does not match the pinned v0.7.0 ...; install tailcat v0.7.0`
-  or `cannot run \`tailcat version\``: see the prerequisite below.
+- `tailcat ... does not match the pinned v0.8.0 ...; install tailcat v0.8.0`
+  or `cannot run \`tailcat version\``: install tailcat v0.8.0, see the
+  prerequisite below.
+- `the share socket path is N bytes, over the 103-byte limit of a unix socket
+  address: ...`: the share listens on a Unix socket in the daemon's run
+  directory, and the runtime directory path is too long for one. Use a
+  shorter runtime directory (`ALADUO_RUNTIME_DIR`, or `ALADUO_DAEMON_SOCKET`
+  if it is set), then restart the daemon.
 - `this host's duoduo does not support public sharing. Upgrade duoduo and
   restart the daemon ...`: the running daemon predates public links. If the
   package was already upgraded, the daemon was not restarted:
@@ -448,25 +454,26 @@ The daemon tells the main session about three events, at most once per share.
 - An "upgrade it" screen on the page: this host's duoduo predates the remote
   dashboard; the share itself is fine.
 
-### Prerequisite: tailcat v0.7.0
+### Prerequisite: tailcat v0.8.0
 
-The daemon runs exactly `tailcat` v0.7.0, the version the page is built
-from, and refuses any other. It finds `tailcat` on its own PATH, which on
-macOS is the launchd job's PATH, not your shell's:
+The daemon runs exactly `tailcat` v0.8.0, the version the page is built
+from, and refuses any other (v0.7.0 cannot serve the Unix socket a share
+listens on). It finds `tailcat` on its own PATH, which on macOS is the
+launchd job's PATH, not your shell's:
 
 ```bash
 launchctl print gui/$(id -u)/ai.openduo.daemon | grep 'PATH =>'
-PATH="<the daemon's PATH>" tailcat version    # must print v0.7.0
+PATH="<the daemon's PATH>" tailcat version    # must print v0.8.0
 ```
 
-`brew install tailcat` installs Homebrew's current release, which can be
-newer than v0.7.0; check `tailcat version` after it. To get v0.7.0:
+To get v0.8.0:
 
 | host | route |
 | --- | --- |
-| Linux | the `tailcat_0.7.0_linux_<arch>.tar.gz` asset of the v0.7.0 release of `github.com/tailscale/tailcat`; check it against that release's `checksums.txt` |
-| macOS | there is no macOS release asset. Copy the binary from another Mac of the same architecture whose `tailcat version` prints v0.7.0, or build it from the v0.7.0 tag: `go build -ldflags "-X main.version=v0.7.0" ./cmd/tailcat` |
-| cannot reach GitHub | fetch or build it on a machine that can, copy it over (`scp`), then install it as above |
+| has Homebrew | `brew install tailcat`, or `brew upgrade tailcat` if an older one is installed; Homebrew ships 0.8.0. Check `tailcat version` after it, since a later Homebrew release would be refused too |
+| Linux without Homebrew | the `tailcat_0.8.0_linux_<arch>.tar.gz` asset of the v0.8.0 release of `github.com/tailscale/tailcat`; check it against that release's `checksums.txt` |
+| no package route | build it from the v0.8.0 tag: `go build -ldflags "-X main.version=v0.8.0" ./cmd/tailcat` |
+| cannot reach GitHub or Homebrew | fetch or build it on a machine that can, copy it over (`scp`), then install it as above |
 
 Put the binary in a directory that comes before any other `tailcat` on the
 daemon's PATH, make it executable, and check `tailcat version`. No restart is
