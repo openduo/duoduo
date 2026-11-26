@@ -1,6 +1,6 @@
 ---
 name: duoduo-runtime-admin
-description: "Manage host-mode duoduo daemon settings, diagnostics, and the `duoduo session`/`job`/`spine` CLIs. Use for: daemon status, config, logs; runtime selection (Claude/Codex/Grok/Pi, ALADUO_DEFAULT_RUNTIME); ALADUO_* keys in ~/.config/duoduo/.env; refreshing subconscious prompts; the `duoduo memory` CLI; reading the Spine log; pruning the usage ledger; third-party model profiles (context caps, routing); codex tool trimming; pi compaction sizing; session management (list, alias, notify or wake by name, archive); the main session (find, set, move, duplicates); job lifecycle from the CLI (list, read, archive, interrupt, reschedule); remote dashboard links (`duoduo dashboard share`), macOS Full Disk Access. Chinese triggers: 启用 codex/grok/pi runtime, 设置默认 runtime, 打开 debug log, 关闭 telemetry, 调 cadence 频率, 查 daemon 配置/日志, 刷新潜意识, 读 spine, 清理 usage, 给会话起名, 设置/迁移主会话, 唤醒/通知 session, 归档会话, 归档任务, 打断任务, 让任务再跑一次, 模型 profile, 裁剪 codex 工具, pi 只回一个字, 远程/飞书侧边栏看 dashboard, 完全磁盘访问. Feishu/ACP channel settings: duoduo-channel-admin."
+description: "Manage host-mode duoduo daemon settings, diagnostics, and the `duoduo session`/`job`/`spine` CLIs. Use for: daemon status, config, logs; runtime selection (Claude/Codex/Grok/Pi, ALADUO_DEFAULT_RUNTIME); ALADUO_* keys in ~/.config/duoduo/.env; refreshing subconscious prompts; the `duoduo memory` CLI; reading the Spine log; pruning the usage ledger; third-party model profiles (context caps, routing); codex tool trimming; pi compaction sizing; session management (list, alias, notify or wake by name, archive); the main session (find, set, move, duplicates); job lifecycle from the CLI (list, read, archive, interrupt, reschedule); dashboard share links (owner/public, PIN, tailcat), macOS Full Disk Access. Chinese triggers: 启用 codex/grok/pi runtime, 设置默认 runtime, 打开 debug log, 关闭 telemetry, 调 cadence 频率, 查 daemon 配置/日志, 刷新潜意识, 读 spine, 清理 usage, 给会话起名, 设置/迁移主会话, 唤醒/通知 session, 归档会话, 归档任务, 打断任务, 让任务再跑一次, 模型 profile, 裁剪 codex 工具, pi 只回一个字, 远程看 dashboard/分享小镇, 完全磁盘访问. Feishu/ACP channel settings: duoduo-channel-admin."
 ---
 
 # Duoduo Runtime Admin
@@ -326,40 +326,151 @@ partitions — a single day can be 10-30MB with megabyte-long tool results, and
   not errors: a day with no events writes no partition file, and a torn final
   line is a normal crash artifact.
 
-## Remote Dashboard (`duoduo dashboard share`, 0.8.9+)
+## Remote Dashboard (`duoduo dashboard share`)
 
-The owner can open this host's dashboard from any browser, or in the Feishu /
-Lark sidebar, without logging in to the host. The daemon starts a temporary
-tailcat tunnel to its read-only port; the page at `dashboard.openduo.app`
-connects through it. The link carries the key: whoever holds it can read the
-dashboard, event text included, until the share ends.
+Lets someone open this host's dashboard from any browser, or in the Feishu /
+Lark sidebar, without logging in to the host. The daemon opens a temporary
+tailcat tunnel; the page at `dashboard.openduo.app` connects through it. Start
+a share only when the owner asks for one, in their own words.
+
+There are two kinds of link. Pick by who will hold it:
+
+| kind | command | shows | who may hold it |
+| --- | --- | --- | --- |
+| owner link (0.8.9+) | `duoduo dashboard share` | everything the local dashboard shows, message and tool text included; the lanes view, with a "Town" switch in its header | the owner only |
+| public link (0.8.10+) | `duoduo dashboard share --public` | the town only; message text, tool detail, model, cost and paths are stripped on this host before anything is sent; job and session names are replaced by made-up town words | people the owner chooses to show it to |
 
 ```bash
-duoduo dashboard share              # start (or replace) a share for 60 minutes
-duoduo dashboard share --ttl 15     # a shorter share, in minutes
-duoduo dashboard share --status     # is one running, until when
-duoduo dashboard share --stop       # end it now
+duoduo dashboard share [--ttl <minutes>] [--max-viewers <n>]            # owner link
+duoduo dashboard share --public [--ttl <minutes>] [--max-viewers <n>]   # public link
+duoduo dashboard share --status                # every running share and its access counters
+duoduo dashboard share --stop                  # end every running share
+duoduo dashboard share --stop --owner          # end only the owner share
+duoduo dashboard share --stop --public         # end only the public share
 ```
 
-It prints three links and the expiry. Send the owner exactly one:
+Both kinds can run at the same time. Starting a kind replaces only the
+running share of that kind, and the replaced link stops working. A daemon
+restart ends every share.
 
-| the owner is talking to you from | send |
+### Sending a share
+
+`share` prints the expiry, three links, the viewer limit, and a 6-digit PIN
+on its own line. Every share has a PIN; the page asks for it.
+
+1. Pick one link by where the holder will open it: the `feishu:` link for
+   Feishu (desktop opens it in the sidebar, mobile in a web view), the `lark:`
+   link for Lark, the `browser:` link anywhere else.
+2. Send the link and the PIN in separate messages.
+   - Owner link: both go to the owner's direct chat, one message each. Never
+     post an owner link in a group, a shared document, or a job's output.
+   - Public link: the link may go where the owner wants it seen. The PIN goes
+     to each person directly, or to the owner to pass on. Never put a PIN in
+     a group.
+3. Say when the share expires, in the owner's time zone.
+4. Before the first public share, tell the owner what a public link still
+   reveals. The CLI prints the list: partition names, which sessions notify
+   which, when each session is awake, how busy the host is, which runtime
+   each session uses, the month the earliest session began, that something
+   failed (not why), and this host's duoduo version. Ids are the same in every
+   share, so someone who sees two shares can match sessions across them.
+5. Do not repeat the PIN anywhere else. `--status` never shows it; if it is
+   lost, start a new share (new link, new PIN).
+
+### How long, and for how many
+
+General rule: choose the shortest `--ttl` that serves the request (default
+60 minutes). An owner link should not outlive the conversation that asked for
+it: when the owner says they are done, run `--stop --owner`.
+
+| situation | kind | `--ttl` | `--max-viewers` |
+| --- | --- | --- | --- |
+| the owner wants a look now | owner | 15 | default (2) |
+| the owner wants to watch a task finish | owner | the task's expected length plus a margin | default (2) |
+| the owner wants to show a friend or a few people the town | public | 30-60 | default (20) |
+| a demo to a room or a meeting | public | the length of the meeting | the audience size, if above 20 |
+| a wall display left running | public | until the end of the day; start a new one the next day | default (20) |
+
+- Never use an owner link for a display, a demo, or anyone but the owner.
+- The CLI accepts long TTLs, but never leave an owner link running for days.
+  If the owner asks for one "to keep", give a short one now and a new one
+  whenever they ask.
+- Viewers count open connections, not people: one person on a phone and a
+  laptop is two. The owner default of 2 is one person on two devices; raise it
+  only when the owner says they want more devices open. Each owner viewer
+  costs the daemon noticeably more than a public one.
+- The CLI warns when the limit is above 2 for an owner link or 60 for a
+  public link, and starts the share anyway. Tell the owner the warning.
+- A viewer past the limit is turned away. Anyone with the link can hold
+  slots without the PIN; if the owner cannot get in and expected room, read
+  `--status`, then start that kind again (new link, new PIN).
+
+### Reading `--status`
+
+```text
+Public town share running until <time>.
+Started <time>.
+Viewers: 1 of 20 (peak 3, 41 connections).
+PIN: passed 512 times, first at <time>; last request at <time>; 1 wrong.
+Refused requests: 0.
+```
+
+| line | meaning |
 | --- | --- |
-| Feishu | the `feishu:` link (desktop opens it in the sidebar, mobile in a web view) |
-| Lark | the `lark:` link |
-| anywhere else | the `browser:` link |
+| `Viewers: n of m` | open connections now, against the limit; `peak` is the most at once; `connections` counts every connection accepted, refused ones included |
+| `PIN: passed n times` | requests that carried the right PIN. An open page polls every few seconds, so this grows on its own. It is not a head count |
+| `PIN: never passed` | nobody has opened the share with the PIN yet |
+| `last request at` | the last request with the right PIN; if it is recent, a page is still open |
+| `n wrong` | wrong PINs so far (0-4); the fifth ends the share |
+| `Refused requests` | requests that had the PIN but asked for something this kind does not serve; the page normally never does |
 
-Rules:
+No remote address or identity is knowable: the daemon sees only the tunnel.
+Do not tell the owner who watched; tell them what the counters say.
 
-- Send the link to the owner's direct chat only. Never post it in a group,
-  a shared document, or a job's output.
-- Say when it expires, in the owner's time zone.
-- A new `share` replaces the previous one; the old link stops working.
-- A daemon restart ends the share.
-- `tailcat` must be installed at the version the daemon pins (the error names
-  it). On macOS: `brew install tailcat`.
-- An "upgrade it" screen on the page means this host's duoduo predates the
-  remote dashboard; the share itself is fine.
+### Notices the main session receives
+
+The daemon tells the main session about three events, at most once per share.
+
+| notice | what already happened | what to do |
+| --- | --- | --- |
+| five wrong PINs | the share was ended; its link and PIN no longer work | tell the owner it ended and why (someone guessing, or a holder mistyping). Start a new share only if they ask; the new one has a new link and PIN |
+| the tunnel stopped while the share was live | the link no longer reaches the host; the other kind, if running, is not affected | run `--status`, then list tunnels with `pgrep -fl "tailcat serve"`. End only leftovers: a tunnel whose port (the last argument) nothing listens on any more (`lsof -nP -iTCP:<port> -sTCP:LISTEN` prints nothing). Never end the tunnel of a share that is still running. If unsure, run `--stop`, end every remaining `tailcat serve`, then start again what the owner still wants. Tell the owner, and start a new share if they still want one |
+| a request asked for something the public view never serves | the daemon refused it and answered nothing; the share is still live | tell the owner. If they did not expect it, run `--stop --public` |
+
+### Errors
+
+- `tailcat ... does not match the pinned v0.7.0 ...; install tailcat v0.7.0`
+  or `cannot run \`tailcat version\``: see the prerequisite below.
+- `this host's duoduo does not support public sharing. Upgrade duoduo and
+  restart the daemon ...`: the running daemon predates public links. If the
+  package was already upgraded, the daemon was not restarted:
+  `duoduo daemon restart -r "<what changed>"`. Otherwise upgrade first.
+- An "upgrade it" screen on the page: this host's duoduo predates the remote
+  dashboard; the share itself is fine.
+
+### Prerequisite: tailcat v0.7.0
+
+The daemon runs exactly `tailcat` v0.7.0, the version the page is built
+from, and refuses any other. It finds `tailcat` on its own PATH, which on
+macOS is the launchd job's PATH, not your shell's:
+
+```bash
+launchctl print gui/$(id -u)/ai.openduo.daemon | grep 'PATH =>'
+PATH="<the daemon's PATH>" tailcat version    # must print v0.7.0
+```
+
+`brew install tailcat` installs Homebrew's current release, which can be
+newer than v0.7.0; check `tailcat version` after it. To get v0.7.0:
+
+| host | route |
+| --- | --- |
+| Linux | the `tailcat_0.7.0_linux_<arch>.tar.gz` asset of the v0.7.0 release of `github.com/tailscale/tailcat`; check it against that release's `checksums.txt` |
+| macOS | there is no macOS release asset. Copy the binary from another Mac of the same architecture whose `tailcat version` prints v0.7.0, or build it from the v0.7.0 tag: `go build -ldflags "-X main.version=v0.7.0" ./cmd/tailcat` |
+| cannot reach GitHub | fetch or build it on a machine that can, copy it over (`scp`), then install it as above |
+
+Put the binary in a directory that comes before any other `tailcat` on the
+daemon's PATH, make it executable, and check `tailcat version`. No restart is
+needed: the daemon checks the version at every share start.
 
 ## Full Disk Access on macOS (0.8.9+)
 
