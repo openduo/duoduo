@@ -1,5 +1,16 @@
 # Model and Effort Defaults (`<runtime>.model`, `<runtime>.effort`)
 
+Contents:
+
+- [The four keys](#the-four-keys)
+- [Setting one](#setting-one)
+- [What outranks what](#what-outranks-what)
+- [Validation is deliberately loose](#validation-is-deliberately-loose)
+- [What `/model` shows once a default is set](#what-model-shows-once-a-default-is-set)
+- [The effort keys work the same way](#the-effort-keys-work-the-same-way)
+- [Phrasebook — say it like this](#phrasebook--say-it-like-this)
+- [Relationship to the other model surfaces](#relationship-to-the-other-model-surfaces)
+
 Use this reference when the user wants a model or a reasoning effort to apply to
 **more than one session** — every Feishu session, every session on the host, or
 one channel permanently — rather than switching a single running session with

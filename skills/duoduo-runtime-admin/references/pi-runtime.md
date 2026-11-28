@@ -1,5 +1,18 @@
 # Pi Runtime
 
+Contents:
+
+- [Prerequisites](#prerequisites)
+- [Host-Mode Availability](#host-mode-availability)
+- [Configuring a provider (the pi CLI ships inside duoduo)](#configuring-a-provider-the-pi-cli-ships-inside-duoduo)
+- [Runtime Selection](#runtime-selection)
+- [`/model` and `/effort` on pi](#model-and-effort-on-pi)
+- [Applying a change to `~/.pi/agent`](#applying-a-change-to-piagent)
+- [Subconscious partitions](#subconscious-partitions)
+- [ManageJob](#managejob)
+- [Context and compaction](#context-and-compaction)
+- [Caveats](#caveats)
+
 Use this reference before enabling or explaining Pi support.
 
 ## Prerequisites

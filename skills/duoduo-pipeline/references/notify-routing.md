@@ -1,5 +1,13 @@
 # Notify Routing and Signal Filtering
 
+Contents:
+
+- [The brain is a filter, not a relay](#the-brain-is-a-filter-not-a-relay)
+- [Notify message format](#notify-message-format)
+- [Routing rules](#routing-rules)
+- [STALE handling](#stale-handling)
+- [State files](#state-files)
+
 How the brain job decides what to surface, how to format outbound briefs,
 and how to route them to the right session without flooding your chat.
 

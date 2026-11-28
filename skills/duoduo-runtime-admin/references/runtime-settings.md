@@ -1,5 +1,13 @@
 # Runtime Settings
 
+Contents:
+
+- [Primary Inspection Commands](#primary-inspection-commands)
+- [Persistent File](#persistent-file)
+- [Common Keys](#common-keys)
+- [Experimental Flags (default OFF — opt in per host)](#experimental-flags-default-off--opt-in-per-host)
+- [Practical Rules](#practical-rules)
+
 Use this reference when editing persistent host-mode settings.
 
 ## Primary Inspection Commands

@@ -1,5 +1,12 @@
 # Memory CLI (`duoduo memory`)
 
+Contents:
+
+- [Subcommands](#subcommands)
+- [Write-Danger Classification](#write-danger-classification)
+- [Environment Flags](#environment-flags)
+- [Usage Patterns](#usage-patterns)
+
 Use this reference when an operator wants to inspect or maintain the
 memory tree manually, or when a subconscious partition invokes memory
 maintenance via Bash.

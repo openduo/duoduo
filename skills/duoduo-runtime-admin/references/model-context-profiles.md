@@ -1,5 +1,11 @@
 # Model Profiles — guide the user, don't lecture them
 
+Contents:
+
+- [Playbook 1 — "Add model X" (window only, same endpoint)](#playbook-1--add-model-x-window-only-same-endpoint)
+- [Playbook 2 — "Route model X to its own endpoint" (base_url + credentials)](#playbook-2--route-model-x-to-its-own-endpoint-base_url--credentials)
+- [Playbook 3 — "Subagents should use the cheap model" (tier aliases)](#playbook-3--subagents-should-use-the-cheap-model-tier-aliases)
+
 Use this reference when the user wants third-party models to work properly on their
 duoduo host: adding a model from a provider (DeepSeek, Bailian/Qwen, Kimi, GLM, an
 aggregator gateway), routing different models to different endpoints, remapping

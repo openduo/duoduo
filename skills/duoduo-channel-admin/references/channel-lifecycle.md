@@ -1,5 +1,13 @@
 # Channel lifecycle (cross-kind conventions)
 
+Contents:
+
+- [Installer conventions](#installer-conventions)
+- [Lifecycle subcommands](#lifecycle-subcommands)
+- [`doctor` subcommand](#doctor-subcommand)
+- [Env credential hygiene](#env-credential-hygiene)
+- [After install, verify](#after-install-verify)
+
 This reference holds conventions that apply to **every** channel
 plugin. Kind-specific behavior (Feishu setup card, ACP
 init) is in that kind's reference file.

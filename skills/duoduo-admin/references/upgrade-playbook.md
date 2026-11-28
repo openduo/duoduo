@@ -1,5 +1,29 @@
 # Upgrade playbook (host mode)
 
+Contents:
+
+- [Upgrading from inside a session (read this first if you are an agent)](#upgrading-from-inside-a-session-read-this-first-if-you-are-an-agent)
+- [One-line summary](#one-line-summary)
+- [Step 1 — Preflight (accelerator)](#step-1--preflight-accelerator)
+- [Step 2 — Pick the branch](#step-2--pick-the-branch)
+- [SDK architecture change landing in v0.5](#sdk-architecture-change-landing-in-v05)
+- [Runtime selection changes landing in v0.5.3](#runtime-selection-changes-landing-in-v053)
+- [Grok as a third peer runtime](#grok-as-a-third-peer-runtime)
+- [Built-in tool surface change landing in v0.5.10](#built-in-tool-surface-change-landing-in-v0510)
+- [Transport change landing in v0.7.0](#transport-change-landing-in-v070)
+- [Feishu card settings landing in v0.8.0](#feishu-card-settings-landing-in-v080)
+- [Subconscious partition retirement landing in v0.8.0](#subconscious-partition-retirement-landing-in-v080)
+- [Agent tool-surface change landing after v0.8.1](#agent-tool-surface-change-landing-after-v081)
+- [Changes landing in v0.8.4](#changes-landing-in-v084)
+- [Changes landing in v0.8.5](#changes-landing-in-v085)
+- [Changes landing in v0.8.9](#changes-landing-in-v089)
+- [Changes landing in v0.8.10](#changes-landing-in-v0810)
+- [Stdio output behavior in v0.5.3](#stdio-output-behavior-in-v053)
+- [Subconscious prompts are NOT auto-upgraded](#subconscious-prompts-are-not-auto-upgraded)
+- [Step 2.5 — Refresh these skills (they do NOT come with the upgrade)](#step-25--refresh-these-skills-they-do-not-come-with-the-upgrade)
+- [Step 3 — Post-upgrade verification](#step-3--post-upgrade-verification)
+- [Step 4 — If something goes wrong](#step-4--if-something-goes-wrong)
+
 Load this reference when the user asks to upgrade duoduo — especially
 when they mention v0.5, "升级 duoduo", "升级到 v0.5", or a specific
 version bump.

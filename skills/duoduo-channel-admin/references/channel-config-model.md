@@ -1,5 +1,15 @@
 # Channel Config Model
 
+Contents:
+
+- [Two Editable Layers](#two-editable-layers)
+- [When To Edit Which Layer](#when-to-edit-which-layer)
+- [Common Frontmatter Keys](#common-frontmatter-keys)
+- [Built-in tool surface (allowlist)](#built-in-tool-surface-allowlist)
+- [Workspace priority — descriptor wins over session state](#workspace-priority--descriptor-wins-over-session-state)
+- [Prompt Assembly](#prompt-assembly)
+- [Safe Editing Rule](#safe-editing-rule)
+
 Use this reference when the user asks to change channel prompts, workspaces, or
 streaming behavior.
 

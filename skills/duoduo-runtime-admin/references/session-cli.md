@@ -1,5 +1,17 @@
 # Session CLI (`duoduo session …`)
 
+Contents:
+
+- [Why sessions need names](#why-sessions-need-names)
+- [`duoduo session list`](#duoduo-session-list)
+- [`duoduo session alias`](#duoduo-session-alias)
+- [`duoduo session notify`](#duoduo-session-notify)
+- [`duoduo session wake` (new since v0.8.1)](#duoduo-session-wake-new-since-v081)
+- [`duoduo session compact`](#duoduo-session-compact)
+- [`duoduo session model` / `duoduo session effort`](#duoduo-session-model--duoduo-session-effort)
+- [`duoduo session archive`](#duoduo-session-archive)
+- [Output discipline (for agents)](#output-discipline-for-agents)
+
 Reference for the session-management subcommands. Load this when the user (or
 you, the agent, on the user's behalf) wants to **name a session**, **list /
 inspect sessions**, **wake another session by name**, **schedule a future turn

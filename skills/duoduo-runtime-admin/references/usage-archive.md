@@ -1,5 +1,15 @@
 # Usage Ledger Archive
 
+Contents:
+
+- [Storage Layout](#storage-layout)
+- [What Counts As "Old"](#what-counts-as-old)
+- [Recipe](#recipe)
+- [Verification](#verification)
+- [Recovery](#recovery)
+- [Race Note](#race-note)
+- [Related Behavior — Session Archive](#related-behavior--session-archive)
+
 Use this reference when the operator wants to **clean up the usage ledger**
 (e.g. "归档老的 usage", "保留最近 N 周", "缩 var/usage", "the ledger is too
 big"). It explains layout, the safe-to-archive rule, and the verified

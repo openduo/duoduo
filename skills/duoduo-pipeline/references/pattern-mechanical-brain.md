@@ -1,5 +1,13 @@
 # Pattern: Mechanical Layer + Brain Job
 
+Contents:
+
+- [When to use this pattern](#when-to-use-this-pattern)
+- [The two layers](#the-two-layers)
+- [Passing data through notify messages](#passing-data-through-notify-messages)
+- [Finding the brain job's session key](#finding-the-brain-jobs-session-key)
+- [Comparison with `/loop`](#comparison-with-loop)
+
 End-to-end guide for building a zero-idle-cost event pipeline on duoduo.
 
 ## When to use this pattern

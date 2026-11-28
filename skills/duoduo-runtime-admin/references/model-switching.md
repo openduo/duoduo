@@ -1,5 +1,16 @@
 # Model Switching (`/model`)
 
+Contents:
+
+- [Commands](#commands)
+- [Claude Runtime](#claude-runtime)
+- [Codex Runtime](#codex-runtime)
+- [`/model reset`](#model-reset)
+- [Unknown / Unlisted Model Id](#unknown--unlisted-model-id)
+- [Finding Valid Model Ids](#finding-valid-model-ids)
+- [Cross-Runtime Cheat Sheet](#cross-runtime-cheat-sheet)
+- [Related: `/effort` (a separate, independent axis)](#related-effort-a-separate-independent-axis)
+
 Use this reference when the user wants to switch the model for a running
 session, list available models, or recover from an invalid model id.
 

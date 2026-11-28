@@ -1,5 +1,16 @@
 # Slash Commands (`/compact`)
 
+Contents:
+
+- [Commands](#commands)
+- [What to tell the user when something looks off](#what-to-tell-the-user-when-something-looks-off)
+- [Cross-runtime cheat sheet](#cross-runtime-cheat-sheet)
+- [Design rationale](#design-rationale)
+- [`/clear` and `/reset` (session reset)](#clear-and-reset-session-reset)
+- [`/model` (model switching)](#model-model-switching)
+- [`/effort` (reasoning-effort switch)](#effort-reasoning-effort-switch)
+- [When this skill does NOT apply](#when-this-skill-does-not-apply)
+
 Reference for chat-level history control. Load this when the user
 asks about compacting a long conversation, or about the command
 appearing not to work.

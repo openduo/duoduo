@@ -1,5 +1,17 @@
 # Subconscious Refresh
 
+Contents:
+
+- [Scope](#scope)
+- [When to Use](#when-to-use)
+- [Shipped Partitions](#shipped-partitions)
+- [Preconditions](#preconditions)
+- [Inspect Before Changing](#inspect-before-changing)
+- [Executing the Refresh](#executing-the-refresh)
+- [The `contract:` Frontmatter Block (memory-check consumer declaration)](#the-contract-frontmatter-block-memory-check-consumer-declaration)
+- [After the Refresh](#after-the-refresh)
+- [Common Situations](#common-situations)
+
 Use this reference when the user wants to pull a newer version of the
 subconscious partition prompts into their running duoduo installation,
 or roll back to a specific tagged version.

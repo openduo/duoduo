@@ -1,5 +1,14 @@
 # Reset a Feishu channel's session state
 
+Contents:
+
+- [Where state lives](#where-state-lives)
+- [The script](#the-script)
+- [Finding the channel_id](#finding-the-channel_id)
+- [Recovery — how to undo](#recovery--how-to-undo)
+- [Why the restart is non-negotiable](#why-the-restart-is-non-negotiable)
+- [What NOT to reset this way](#what-not-to-reset-this-way)
+
 Use this when a chat has accumulated stale state and you want the next
 `/setup` to behave as if the channel had never been bound. Common triggers:
 

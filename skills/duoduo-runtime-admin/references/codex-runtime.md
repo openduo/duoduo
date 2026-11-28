@@ -1,5 +1,15 @@
 # Codex Runtime
 
+Contents:
+
+- [Prerequisites](#prerequisites)
+- [Host-Mode Availability](#host-mode-availability)
+- [Runtime Selection](#runtime-selection)
+- [Scope](#scope)
+- [Tool-Surface Trim (recommended for duoduo hosts)](#tool-surface-trim-recommended-for-duoduo-hosts)
+- [A codex session keeps the tool list it started with](#a-codex-session-keeps-the-tool-list-it-started-with)
+- [Caveats](#caveats)
+
 Use this reference before enabling or explaining Codex support.
 
 ## Prerequisites
