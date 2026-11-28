@@ -111,7 +111,10 @@ default.
   requires the token on every request. All three must be present or it
   does not start; the remote port must differ from the read-only port.
   Generate the token with `duoduo daemon token new` — it prints once to
-  stdout and is stored with owner-only permissions. **Before v0.7.0
+  stdout and is stored with owner-only permissions. To rotate it, run
+  `duoduo daemon token new --force`, then `duoduo daemon restart -r
+  "<why>"`; from v0.8.10 the restart always takes the `.env` value, and
+  the old token stops working. **Before v0.7.0
   `ALADUO_DAEMON_HOST` chose where the main port bound, and a
   non-loopback value published an unauthenticated interface. That
   configuration now fails closed.**

@@ -196,23 +196,35 @@ else
   DM_POLICY="$(env_val FEISHU_DM_POLICY)"
   GROUP_POLICY="$(env_val FEISHU_GROUP_POLICY)"
   REFUSAL="「抱歉，您没有权限与此机器人对话。如需访问，请联系管理员。」"
+  # Effective policy of the default instance (v0.8.10+): a missing or
+  # empty key means open; an unrecognised value means allowlist.
+  case "$DM_POLICY" in
+    "") DM_EFF=open; DM_SRC="unset, default open" ;;
+    open|allowlist|pairing) DM_EFF="$DM_POLICY"; DM_SRC="$DM_POLICY" ;;
+    *) DM_EFF=allowlist; DM_SRC="invalid '${DM_POLICY}', read as allowlist" ;;
+  esac
+  case "$GROUP_POLICY" in
+    "") GROUP_EFF=open ;;
+    open|allowlist|disabled) GROUP_EFF="$GROUP_POLICY" ;;
+    *) GROUP_EFF=allowlist ;;
+  esac
   REASONS=""
   if [ -z "$BOT_OWNER" ]; then
     if [ -n "$ALLOW_FROM" ]; then
       REASONS="${REASONS}  - FEISHU_BOT_OWNER unset: the first FEISHU_ALLOW_FROM entry acts as owner; confirm it and set FEISHU_BOT_OWNER explicitly.
 "
-    else
-      REASONS="${REASONS}  - FEISHU_BOT_OWNER and FEISHU_ALLOW_FROM unset: every DM gets the reply ${REFUSAL}
+    elif [ "$DM_EFF" = "allowlist" ]; then
+      REASONS="${REASONS}  - FEISHU_BOT_OWNER and FEISHU_ALLOW_FROM unset under DM policy allowlist: every DM gets the reply ${REFUSAL}
 "
     fi
   fi
-  case "$DM_POLICY" in
+  case "$DM_EFF" in
     open|pairing)
-      REASONS="${REASONS}  - FEISHU_DM_POLICY=${DM_POLICY}: every DM sender is admitted, and with no owner any first DM sender auto-spawns an owner-style DM session.
+      REASONS="${REASONS}  - FEISHU_DM_POLICY (${DM_SRC}): every DM sender is admitted, and with no owner any first DM sender auto-spawns an owner-style DM session.
 "
       ;;
   esac
-  if [ -n "$BOUND_GROUPS" ] && [ -z "$ALLOW_GROUPS" ] && [ "$GROUP_POLICY" != "open" ]; then
+  if [ -n "$BOUND_GROUPS" ] && [ -z "$ALLOW_GROUPS" ] && [ "$GROUP_EFF" != "open" ]; then
     REASONS="${REASONS}  - bound groups (${BOUND_GROUPS% }) and FEISHU_ALLOW_GROUPS empty: each bound group gets the reply ${REFUSAL} until its chat_id is listed.
 "
   fi

@@ -72,7 +72,7 @@ operator identity). Read the matrix top-to-bottom; the first match wins.
 | group    | yes         | bound_by present  | other              | plain-text refusal                                              |
 | group    | yes         | no bound_by       | allowlisted        | compact rebind card                                             |
 | group    | yes         | no bound_by       | not allowlisted    | plain-text refusal                                              |
-| p2p      | no          | —                 | owner (zero-config: any sender, only with explicit `FEISHU_DM_POLICY=open\|pairing`) | auto-spawn to defaultWorkDir (owner DM; see below)           |
+| p2p      | no          | —                 | owner (zero-config: any sender, only under DM policy `open\|pairing`) | auto-spawn to defaultWorkDir (owner DM; see below)           |
 | p2p      | no          | —                 | non-owner          | setup card (no ⌂)                                              |
 | p2p      | yes         | bound_by==owner   | owner              | plain-text refusal — "This is the owner's DM, bound to …"       |
 | p2p      | yes         | bound_by≠owner   | owner              | setup card (no ⌂) — descriptor drifted, let owner reassign      |
@@ -114,10 +114,10 @@ The bot owner's DM is the **zero-prerequisite control surface**:
   see [pi-runtime.md](../../duoduo-runtime-admin/references/pi-runtime.md).
 - The owner is the open_id the plugin reads at startup:
   `FEISHU_BOT_OWNER` env → fallback `FEISHU_ALLOW_FROM[0]` → none.
-- When there is none (zero-config), every DM is denied unless
-  `FEISHU_DM_POLICY` is explicitly `open` or `pairing`; then ANY first DM
+- When there is none (zero-config), the DM policy decides. Under `open` or
+  `pairing` (the default instance with no `FEISHU_DM_POLICY`), ANY first DM
   sender triggers auto-spawn but `bound_by` is NOT persisted — see
-  "Security hygiene" below.
+  "Security hygiene" below. Under `allowlist` every DM is denied.
 - **Main claim.** A configured owner's DM on the default instance also
   claims the main role when nobody holds it (checked again at every start).
   Zero-config and named instances never claim. Role details:
@@ -131,31 +131,36 @@ reset: `duoduo-runtime-admin` → `references/main-session.md`.
 
 ## Security hygiene
 
-Both access policies default to `allowlist`, and `FEISHU_BOT_OWNER` is
-always admitted in direct messages. `FEISHU_DM_POLICY=open` or
-`FEISHU_DM_POLICY=pairing` (they behave the same) admits every DM sender;
-`FEISHU_GROUP_POLICY=open` admits every member of every group the bot is in.
-Use either for bootstrap only.
+A missing `FEISHU_DM_POLICY` / `FEISHU_GROUP_POLICY` means `open` on the
+default instance and `allowlist` on a named instance (v0.8.10+; v0.8.9 made
+both `allowlist`). An explicit valid value wins on both; an invalid value
+means `allowlist`. Under `allowlist`, `FEISHU_BOT_OWNER` is always admitted
+in direct messages. DM policy `open` or `pairing` (they behave the same)
+admits every DM sender; group policy `open` admits every member of every
+group the bot is in. Use `open` for bootstrap only.
 
 Production `~/.config/duoduo/.env` should have:
 
 ```bash
 FEISHU_BOT_OWNER=ou_yourOpenId       # explicit owner — locks the owner DM, lets it claim main
+FEISHU_DM_POLICY=allowlist           # unset means open on the default instance
+FEISHU_GROUP_POLICY=allowlist        # unset means open on the default instance
 FEISHU_ALLOW_FROM=ou_you,ou_friend,… # extra DM senders; each may also use the bot in any group
-FEISHU_ALLOW_GROUPS=oc_…             # groups the bot answers in (policy allowlist is the default)
+FEISHU_ALLOW_GROUPS=oc_…             # groups the bot answers in under group allowlist
 FEISHU_GROUP_CMD_USERS=ou_you,…      # grants /setup in groups whose descriptor has no bound_by
 ```
 
 ### A new group (created with lark-cli or by hand)
 
-Under the default group `allowlist`, a message in a group is admitted only
+Under group `allowlist`, a message in a group is admitted only
 when the group's `chat_id` is in `FEISHU_ALLOW_GROUPS`, or when the sender's
 open_id is in `FEISHU_ALLOW_FROM` (then only that sender, in any group).
 `FEISHU_BOT_OWNER` alone does not reach groups. A denied message gets the
 plain-text reply 「抱歉，您没有权限与此机器人对话。如需访问，请联系管理员。」.
 The access check runs before the @mention check, so in an unlisted group
 the bot sends that reply to every message it receives, mentioned or not.
-For a new group the bot should answer:
+Under group `open` every group is already admitted; nothing below applies.
+For a new group the bot should answer under `allowlist`:
 
 1. Take the `chat_id` (`oc_…`) from the create response or from the chat.
 2. Add it to `FEISHU_ALLOW_GROUPS` in the env file of the instance whose
@@ -179,8 +184,9 @@ For a new group the bot should answer:
 Ask the owner before adding a group: every member of a listed group can
 use the bot there.
 
-When the user reports "strangers can DM my bot", check for an explicit
-`FEISHU_DM_POLICY=open` or `pairing` first. When the bot replies
+When the user reports "strangers can DM my bot", check `FEISHU_DM_POLICY`
+first: `open`, `pairing`, or unset on the default instance admits every DM
+sender. When the bot replies
 「抱歉，您没有权限与此机器人对话。如需访问，请联系管理员。」, read the
 `[policy] effective access policy` line in
 `duoduo channel feishu logs [--instance <name>]`. When the user reports "/setup does nothing on my bot's DM",

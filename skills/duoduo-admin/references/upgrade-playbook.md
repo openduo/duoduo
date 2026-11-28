@@ -145,15 +145,21 @@ off `duoduo daemon status` and carry on with the branch decision.
 Then decide the branch by hand:
 
 - No feishu channel installed → **Branch B**.
+First resolve each policy as the target version reads it. On the default
+instance a missing or empty key means `open` (v0.8.10+; v0.8.9 read it as
+`allowlist`); `open`, `allowlist`, `pairing` (DM) and `open`, `allowlist`,
+`disabled` (group) are taken as written; any other value means `allowlist`.
+
 - Feishu installed AND any of these → **Branch D**:
   - `FEISHU_BOT_OWNER` unset. If `FEISHU_ALLOW_FROM` is set, its first
     entry acts as owner: confirm that is the owner and set
-    `FEISHU_BOT_OWNER` explicitly. If both are unset, every DM is denied;
-  - `FEISHU_DM_POLICY` is `open` or `pairing`;
-  - at least one bound group, `FEISHU_ALLOW_GROUPS` empty, and
-    `FEISHU_GROUP_POLICY` not `open`.
+    `FEISHU_BOT_OWNER` explicitly. If both are unset and the DM policy is
+    `allowlist`, every DM is denied;
+  - the DM policy is `open` or `pairing`, written or by default;
+  - at least one bound group, `FEISHU_ALLOW_GROUPS` empty, and the group
+    policy not `open`.
 - Feishu installed and none of the above (`FEISHU_BOT_OWNER` set and
-  `FEISHU_DM_POLICY` neither `open` nor `pairing`) → **Branch C**.
+  `FEISHU_DM_POLICY` set to `allowlist`) → **Branch C**.
 
 These keys are the default instance's, in `~/.config/duoduo/.env`. A named
 instance reads only `~/.config/duoduo/feishu.<name>.env`, and its
@@ -230,18 +236,21 @@ full behavior matrix if the user wants to see every case.
 
 ### Branch D — upgrade with Feishu but missing security env
 
-⚠️ **Discuss with the user BEFORE running the upgrade.** Both access
-policies default to `allowlist`. A denied message gets the plain-text reply
+⚠️ **Discuss with the user BEFORE running the upgrade.** On the default
+instance a missing policy key means `open`; under `allowlist` a denied
+message gets the plain-text reply
 「抱歉，您没有权限与此机器人对话。如需访问，请联系管理员。」.
 
-- No `FEISHU_BOT_OWNER` and an empty `FEISHU_ALLOW_FROM`: every DM gets
-  that reply after the upgrade.
-- Bound groups with `FEISHU_ALLOW_GROUPS` empty: every bound group gets
-  that reply (to every message the bot receives there) until its chat_id is
-  listed. Senders in `FEISHU_ALLOW_FROM` still get through.
-- An explicit `FEISHU_DM_POLICY=open` (or `pairing`, which behaves the
-  same): any first DM sender auto-spawns an owner-style DM session, so
-  strangers who reach the bot get that unrestricted session.
+- DM policy `allowlist` with no `FEISHU_BOT_OWNER` and an empty
+  `FEISHU_ALLOW_FROM`: every DM gets that reply after the upgrade.
+- Bound groups with `FEISHU_ALLOW_GROUPS` empty under group `allowlist`:
+  every bound group gets that reply (to every message the bot receives
+  there) until its chat_id is listed. Senders in `FEISHU_ALLOW_FROM` still
+  get through.
+- DM policy `open` (or `pairing`, which behaves the same), written or by
+  default: every DM sender is admitted. With no owner, any first DM sender
+  auto-spawns an owner-style DM session, so strangers who reach the bot get
+  that unrestricted session.
 
 Walk the user through:
 
@@ -254,8 +263,10 @@ Walk the user through:
    FEISHU_ALLOW_GROUPS=oc_<group>,...                   # every bound group to keep
    ```
    For `FEISHU_ALLOW_GROUPS`, the chat ids are the `feishu-oc_<chat_id>`
-   descriptor names of the groups found above. Remove an explicit
-   `FEISHU_DM_POLICY=open` or `pairing` line; unset means `allowlist`.
+   descriptor names of the groups found above. Set
+   `FEISHU_DM_POLICY=allowlist` (and `FEISHU_GROUP_POLICY=allowlist` to
+   answer only the listed groups) in place of any `open` or `pairing`
+   line; on the default instance unset means `open`.
 3. Show the diff with the existing `.env` and ask for confirmation
    before writing (sensitive file).
 4. Write the additions using
@@ -641,8 +652,8 @@ Two changes need no action, only knowing:
 
 **Check Feishu access policy before upgrading.** A missing
 `FEISHU_DM_POLICY` or `FEISHU_GROUP_POLICY` now means `allowlist`, not
-`open`. `FEISHU_BOT_OWNER` is always admitted in direct messages. In a
-group, only chats in `FEISHU_ALLOW_GROUPS` and senders in
+`open` (v0.8.10 returns the default instance to `open`; see below).
+`FEISHU_BOT_OWNER` is always admitted in direct messages. In a group, only chats in `FEISHU_ALLOW_GROUPS` and senders in
 `FEISHU_ALLOW_FROM` get answers, unless `FEISHU_GROUP_POLICY=open` is
 written explicitly. A named instance reads
 only its own `feishu.<name>.env`, so check each one. Step 2's branch rules
@@ -677,6 +688,43 @@ Three changes need no action, only knowing:
 - **The bundled pi moves to 1.5.2, and its cache warming default is now
   `idle`.** Between runs, pi may re-send the last request to keep the
   provider's cache warm. duoduo keeps that default.
+
+## Changes landing in v0.8.10
+
+**Check Feishu access policy before upgrading, again.** On the default
+instance a missing `FEISHU_DM_POLICY` or `FEISHU_GROUP_POLICY` means
+`open` again, as before v0.8.9. A v0.8.9 host with no policy keys therefore
+starts admitting every DM sender and every group after the upgrade. To keep
+the v0.8.9 behaviour, write `FEISHU_DM_POLICY=allowlist` and
+`FEISHU_GROUP_POLICY=allowlist` into `~/.config/duoduo/.env` before the
+upgrade. Named instances are unchanged: a missing key there stays
+`allowlist`. Step 2's branch rules resolve the defaults this way.
+
+**`dashboard share` needs tailcat v0.8.0, swapped together with duoduo.**
+The daemon refuses every share start while another tailcat version is on
+its PATH. Install route and the owner / public link kinds:
+`duoduo-runtime-admin` → "Remote Dashboard".
+
+**A rotated remote token takes effect at the next restart.** The daemon now
+reads `ALADUO_DAEMON_TOKEN` from `~/.config/duoduo/.env` even when its
+launchd entry carries an older copy. On a host that ran
+`duoduo daemon token new` earlier, the restart in this upgrade can turn
+away remote clients still holding the old token; give them the current
+one.
+
+Four changes need no action, only knowing:
+
+- **Front matter never runs code.** A `---js` or `---javascript` block at the
+  top of a job, partition prompt, channel config or descriptor is no longer
+  evaluated; that file fails to parse the way malformed YAML does.
+- **Codex tool calls keep their arguments** in the spine: a codex `Skip`
+  now records its reason, an MCP call its input, and Feishu process cards
+  show an argument gist for codex tools as for Claude ones.
+- **A Feishu `send` from a session is on the record.** The daemon writes one
+  `channel.sent` event under the sending session with the text Feishu
+  accepted; the dashboard shows it as `SENT`, and a skipped turn as `SKIP`.
+- **`duoduo spine cat --json` takes `--tool-input` and `--tool-gist`**, which
+  add each tool call's input summary or printed argument to its row.
 
 ## Stdio output behavior in v0.5.3
 

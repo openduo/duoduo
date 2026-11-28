@@ -272,6 +272,10 @@ duoduo channel feishu ask     [--instance <name>] --chat <chat_id> [--reply-to <
   `--file` must be absolute; an image goes out as an image, any other file as
   a file. `--file` posts any file the host can read, so check what you send.
   `--help` on any verb prints its usage.
+- A `send` run from a session is recorded in the spine as one `channel.sent`
+  event under that session, carrying what Feishu accepted (the text, or the
+  file name); the dashboard shows it as `SENT`. It is a record only, and an
+  older daemon just leaves it out (0.8.10+).
 
 ### The imlog
 

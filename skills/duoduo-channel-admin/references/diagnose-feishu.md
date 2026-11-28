@@ -63,8 +63,10 @@ and why each step matters.
 
 ### Symptom: the bot replies 「抱歉，您没有权限与此机器人对话。如需访问，请联系管理员。」
 
-The access policy denied the message. Both policies default to `allowlist`.
-A DM is admitted only from `FEISHU_BOT_OWNER` or an open_id in
+The access policy denied the message, so that policy is `allowlist`: set
+explicitly, an invalid value, or a named instance with the key missing (a
+missing key means `open` on the default instance since v0.8.10). A DM is
+admitted only from `FEISHU_BOT_OWNER` or an open_id in
 `FEISHU_ALLOW_FROM`; a group message only from a chat in
 `FEISHU_ALLOW_GROUPS` or a sender in `FEISHU_ALLOW_FROM`. The check runs
 before the @mention check, so an unlisted group gets this reply to every
@@ -84,8 +86,9 @@ and open_ids differ per app. Fix: add the ids, then restart that instance.
 
 ### Symptom: "Strangers can DM my bot and it responds"
 
-`FEISHU_DM_POLICY` is set to `open` or `pairing` (pairing currently
-behaves as open). With no owner configured (zero-config), any first DM
+`FEISHU_DM_POLICY` is `open` or `pairing` (pairing currently behaves as
+open), or it is unset on the default instance, where a missing key means
+`open` since v0.8.10. With no owner configured (zero-config), any first DM
 sender auto-spawns an owner-style DM session (it never becomes the main
 session in this mode).
 Fix:

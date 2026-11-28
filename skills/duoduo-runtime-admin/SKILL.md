@@ -313,6 +313,9 @@ partitions — a single day can be 10-30MB with megabyte-long tool results, and
   count, first/last ts) for finding a session key on a busy day.
 - `duoduo spine cat … --count-only` — sizes only, no body; check before
   pulling a large window into an agent's context.
+- `duoduo spine cat … --json --tool-input` adds each tool row's input
+  summary; `--tool-gist` adds `arg_gist`, the argument the text form prints
+  after the tool name (0.8.10+; both need `--json`).
 - `duoduo spine show <event-id> [--date <yyyy-mm-dd>]` — one event, full JSON,
   nothing elided. Row ids are shortened for display; `show` accepts any unique
   prefix and lists candidates when ambiguous. The by-id index is a boot-compacted
