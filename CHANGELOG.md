@@ -2,6 +2,135 @@
 
 All notable changes to this project will be documented here.
 
+## [v0.8.10] - 2026-11-28
+
+A dashboard share now comes in two kinds, an owner link and a public link
+that may be given to others, and every share asks for a PIN. The dashboard
+site gains a second view that draws one host as a paper town. A Feishu
+default instance with no policy keys answers everyone again, as before
+v0.8.9.
+
+Upgrading means reinstalling core (0.8.10), protocol (0.8.10) and the
+Feishu channel (0.8.10), then restarting the daemon and every Feishu
+instance. The ACP channel moves to 0.8.4 with no behaviour change (a `ws`
+patch only); reinstall it and restart it if it runs. The macOS launcher
+package stays at 0.1.0. The bundled agent SDK moves to `^0.3.332`
+(Claude Code 2.1.332); pi moves to 1.7.0. Hosts that use
+`duoduo dashboard share` must install tailcat v0.8.0 in the same step.
+
+Behaviour changes to know about:
+
+- **A Feishu default instance with no policy keys is open again.** On the
+  default instance a missing `FEISHU_DM_POLICY` or `FEISHU_GROUP_POLICY`
+  means `open`, as before v0.8.9. A v0.8.9 host with neither key therefore
+  starts answering every DM sender and every group after the upgrade. To
+  keep the v0.8.9 behaviour, write `FEISHU_DM_POLICY=allowlist` and
+  `FEISHU_GROUP_POLICY=allowlist` into `~/.config/duoduo/.env` before
+  restarting. Named instances are unchanged: a missing key there still
+  means `allowlist`. An explicit valid value wins on both; an invalid value
+  still reads as `allowlist`. The owner DM exemption and the startup policy
+  log are unchanged.
+- **`dashboard share` needs tailcat v0.8.0.** The daemon refuses every share
+  start while another tailcat version is on its PATH, so a v0.7.0 host
+  cannot share after the upgrade. Swap tailcat and duoduo together.
+- **Every share asks for a PIN.** `duoduo dashboard share` prints the link
+  and, apart from it, a PIN; the page asks for the PIN before it shows
+  anything. Send the two in separate messages.
+- **A rotated remote token takes effect at the next restart.** The daemon
+  now reads `ALADUO_DAEMON_TOKEN` from `~/.config/duoduo/.env` even when its
+  launchd entry carries an older copy, and launchd no longer stores the
+  token. On a host that ran `duoduo daemon token new` earlier, this
+  upgrade's restart can turn away remote clients still holding the old
+  token; give them the current one.
+- **Front matter never runs code.** A `---js` or `---javascript` block at
+  the top of a job, partition prompt, channel config or descriptor is no
+  longer evaluated; that file fails to parse the way malformed YAML does.
+  YAML front matter is unchanged.
+- **Claude Code changes (2.1.328–2.1.332).** An unrecognized model id that
+  contains `sonnet` or `haiku` now gets the shorter system prompt that other
+  unrecognized ids get. This affects a non-Anthropic model run on the
+  Claude runtime under such a name; set `CLAUDE_CODE_SIMPLE_SYSTEM_PROMPT=0`
+  in the session's environment to restore the full prompt. A turn that hits
+  a gateway's output limit is no longer retried automatically. A subagent
+  now waits for its own subagents before it returns.
+- **pi changes (1.6.0–1.7.0).** GPT-6.2 Sol is pi's default model for the
+  `openai`, `azure` and `openai-codex` providers, so a pi session with no
+  model set on those providers moves to it. The `find` tool now reads path
+  patterns relative to the directory it searches.
+
+### Features
+
+- **Owner and public dashboard shares.** `duoduo dashboard share` opens the
+  owner's link as before. `duoduo dashboard share --public` opens a second
+  link that may be given to others; both can run at once, and starting one
+  kind replaces only the running share of that kind. A public link shows
+  the town only: message and tool text never leave the host, tools appear
+  as categories, and job and session names are pseudonyms. Each share has
+  its own listener on a unix socket in the runtime directory, so a link no
+  longer reaches the daemon's read-only port. A share answers 403 once it
+  ends or expires and cannot outlive the daemon. `--max-viewers <n>` limits
+  viewers at once; wrong PINs lock the link; the main session is told of
+  lockouts and new viewers. `--status` reports each share's expiry, viewers
+  and PIN use; `--stop [--owner | --public]` ends all shares or one kind.
+- **The paper town.** The dashboard site gains a second view next to the
+  activity lanes, reached through the same share links. A host is drawn as
+  a paper town: each session is a house and one doll, public buildings are
+  where tools run, job stalls are scheduled work, and the cave holds the
+  background partitions. A doll works inside, goes out after a short idle by
+  day, and sleeps after a long idle or at night. A news line, moods, and
+  mail birds follow real events; procedural sound stays off until asked
+  for. On an owner link a session's card opens a history drawer that reads
+  its spine one UTC day at a time; a public link has no drawer. Nothing on
+  the page implies a fact the host did not send.
+- **A session's Feishu `send` is on the record.** After Feishu accepts a
+  message sent with `duoduo channel feishu send`, the daemon writes one
+  `channel.sent` event under the sending session with the accepted text.
+  The dashboard shows it as `SENT`, and a skipped turn as `SKIP` with its
+  reason. The send's result never waits on the daemon.
+- **`duoduo spine cat --json` takes `--tool-input` and `--tool-gist`.** They
+  add each tool call's input summary, or the argument the text form prints,
+  to its row. Output without them is unchanged.
+
+### Bug Fixes
+
+- **Codex tool calls keep their arguments.** Codex MCP and duoduo tool calls
+  used to reach the spine with an empty input, so a codex `Skip` recorded
+  no reason. They now carry their arguments, and Feishu process cards show
+  an argument gist for codex tools as they do for Claude ones.
+- **A codex turn cancelled at its start is interrupted.** A `/cancel` that
+  landed while the turn was still being started never reached codex: the
+  turn ran to its end, and the session's next message was folded into it.
+  The interrupt is now sent at once.
+- **`duoduo channel feishu doctor` sends Lark apps to the Lark console.**
+  With `FEISHU_DOMAIN=lark` (or a Lark URL) the manual checklist links the
+  Lark open platform instead of the Feishu one.
+- **The launcher is resolved only from core's own install.** A DuoDuo
+  launcher found elsewhere through `NODE_PATH` is no longer picked up.
+  Normal npm and launchd installs resolve as before.
+
+### Performance
+
+- **`usage.get` totals read only new ledger bytes.** The dashboard polls
+  usage totals every 5 seconds; each call used to re-read every usage
+  ledger. A repeated call now reads only what was appended since the last
+  one. `since` and per-session queries are unchanged.
+- **`spine.cat` streams.** A day's spine is read as a stream and only the
+  rows the answer prints are kept, so a large day no longer stalls the
+  daemon or grows its memory, and a day too large to answer before can be
+  read.
+
+### Updates
+
+- **Agent SDK 0.3.332** (Claude Code 2.1.332). See the behaviour changes
+  above.
+- **pi 1.7.0**, with its sibling packages pinned to match. pi's install
+  telemetry is gone.
+- **`@anthropic-ai/sdk` 1.14** as the agent SDK's peer (was 0.127).
+- **Feishu SDK 1.77.0**, plus patch and minor refreshes of undici,
+  cron-parser and ws.
+- **Codex is not bundled.** No adapter change is needed through codex-cli
+  0.172.0.
+
 ## [v0.8.9] - 2026-11-15
 
 Bots in the same Feishu group can now address each other and get an answer,
