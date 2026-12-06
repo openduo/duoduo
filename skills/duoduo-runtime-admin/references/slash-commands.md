@@ -33,6 +33,10 @@ turns into a single compact boundary.
 - **Grok runtime**: calls `_x.ai/compact_conversation`; the session
   continues with the same ACP session id. Idle auto-compact on grok
   is silent (no channel ack), same as Claude.
+- **Agy runtime**: sends agy its own `/compact`; the session continues
+  with the same ACP session id. Like grok, it returns no token counts.
+  Before the session's first message there is nothing to compact, and
+  the reply says so.
 - **Codex runtime**: calls `thread/compact/start` natively; the
   session continues with the same `threadId`.
 - **Pi runtime**: compacts in place through pi's own compaction; the
@@ -71,10 +75,10 @@ next message arrives.
 
 ## Cross-runtime cheat sheet
 
-| Behavior | Claude | Grok | Codex | Pi |
-| --- | --- | --- | --- | --- |
-| `/compact` execution | inline, SDK-side | `_x.ai/compact_conversation` | inline, `thread/compact/start` | in place, pi-native compaction |
-| `/compact` session id change | none (`sdk_session_id` unchanged) | none (ACP id unchanged) | none (`threadId` unchanged) | none |
+| Behavior | Claude | Grok | Agy | Codex | Pi |
+| --- | --- | --- | --- | --- | --- |
+| `/compact` execution | inline, SDK-side | `_x.ai/compact_conversation` | agy's own `/compact` | inline, `thread/compact/start` | in place, pi-native compaction |
+| `/compact` session id change | none (`sdk_session_id` unchanged) | none (ACP id unchanged) | none (ACP id unchanged) | none (`threadId` unchanged) | none |
 
 ## Design rationale
 
@@ -99,10 +103,10 @@ fires once. If the user's first post-reset message is itself a slash
 command, the notice holds back to the next normal message (slash-prefixed
 input skips runtime-context injection by design).
 
-- **Pi and grok runtimes**: `/clear` also recycles the session's runtime
-  process. Both hold the conversation where clearing the stored id cannot
-  reach it — pi keeps it in the worker's memory, grok caches its session id
-  inside the live client — so without the recycle the next message would
+- **Pi, grok and agy runtimes**: `/clear` also recycles the session's runtime
+  process. Each holds the conversation where clearing the stored id cannot
+  reach it — pi keeps it in the worker's memory, grok and agy cache their
+  session id inside the live client — so without the recycle the next message would
   continue pre-clear history while the session reported itself as fresh.
   Expect the message after a `/clear` to pay one process start.
 - **Claude and codex**: no recycle, and none is needed — both address the
@@ -140,6 +144,12 @@ Switch the model for the current session without restarting anything.
   SOME model source afterwards (job frontmatter, kind/instance
   config); with none, the next message fails with an actionable
   error instead of running on a default.
+- **Grok and Agy runtimes**: a switch applies to the live session. An id
+  the runtime refuses is reported and nothing changes; before the
+  session's first turn the id is only stored, and a refused id then fails
+  that turn. `/model reset` clears the override, but the live session
+  keeps its current model until `/clear`. An agy id is the model without
+  the level suffix `agy models` prints (agy-runtime.md).
 - **Unknown model id**: accepted and stored. If the id is invalid, the
   next turn will report the error. Run `/model reset` to recover.
 - **Validation**: a model id may not contain spaces. Any other string
@@ -164,8 +174,8 @@ chit-chat.
 - **Levels**: `low`, `medium`, `high`, `xhigh`, `max` — exactly these
   five. Unlike a model id, the level is validated up front: any other
   value (a typo, or `none` / `minimal`) is rejected with the valid list
-  and nothing is changed. On Grok the level must be one the model
-  supports, otherwise the change is rejected.
+  and nothing is changed. On Grok and Agy the level must also be one the
+  model offers, otherwise the change is rejected.
 - **Claude runtime**: a switch takes effect **live** — the running
   session picks up the new level immediately, with no restart and no
   next-turn wait. `/effort` with no args shows the stored level (or
@@ -176,6 +186,12 @@ chit-chat.
 - **Pi runtime**: a switch takes effect from the **next message** —
   the stored level rides the session's worker rebuild, and the
   levels map 1:1 onto pi's native thinking levels.
+- **Grok and Agy runtimes**: a switch applies to the live session.
+  Before the session's first turn the level is only stored; a stored
+  level the model does not offer does not stop the session — the turn
+  runs at the runtime's own level and the session is told once. On agy,
+  `/effort reset` leaves the live session at its current level until
+  `/clear`.
 - **`/effort reset`**: clears the override and returns to the runtime
   default — applied live on Claude, from the next message on Codex
   and Pi.

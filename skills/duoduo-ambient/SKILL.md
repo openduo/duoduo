@@ -116,7 +116,7 @@ keys there, not under the plugin directory.
 ### 3. Create the pocket room
 
 Agree with the owner: a room id (`[A-Za-z0-9_-]+`, for example `my-phone`), the absolute workspace
-the room's agent works in, and the runtime (`claude`, `codex`, `grok` or `pi`). None has a default.
+the room's agent works in, and the runtime (`claude`, `codex`, `grok`, `agy` or `pi`). None has a default.
 One room per phone.
 
 ```bash

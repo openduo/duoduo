@@ -2,7 +2,7 @@
 
 Contents:
 
-- [The four keys](#the-four-keys)
+- [The five keys](#the-five-keys)
 - [Setting one](#setting-one)
 - [What outranks what](#what-outranks-what)
 - [Validation is deliberately loose](#validation-is-deliberately-loose)
@@ -19,10 +19,10 @@ one channel permanently — rather than switching a single running session with
 Requires duoduo 0.8.1 or newer. On older builds these keys are rejected as
 unknown, and the only controls are `/model`, `/effort` and job frontmatter.
 
-## The four keys
+## The five keys
 
 ```
-claude.model      codex.model      pi.model      grok.model
+claude.model      codex.model      pi.model      grok.model      agy.model
 ```
 
 Each names the model a session of **that runtime** runs when nothing closer to
@@ -31,7 +31,9 @@ overrides its runtime while inheriting a default must never carry a GPT id into
 Claude.
 
 Without one of these keys, the runtime's own configuration decides — the
-Claude settings file, the Codex config, Pi's settings. That is one knob serving
+Claude settings file, the Codex config, Pi's settings, grok's and agy's own
+defaults. An agy id is the model without the level suffix `agy models`
+prints; see [agy-runtime.md](agy-runtime.md). That is one knob serving
 two purposes: raising your own interactive default also raises every duoduo
 session that never pinned a model. Setting a key here separates the two.
 
@@ -134,7 +136,7 @@ feature landed, and absent when the runtime did not report a model.
 ## The effort keys work the same way
 
 ```
-claude.effort     codex.effort     pi.effort     grok.effort
+claude.effort     codex.effort     pi.effort     grok.effort     agy.effort
 ```
 
 Each names the reasoning effort a session of that runtime runs when nothing
@@ -170,10 +172,15 @@ argument names the deciding layer the same way `/model` does:
 Session effort: (high, from the kind config)
 ```
 
-Every runtime applies the value its own way, and none of that changed. Claude
-applies it to the live conversation, Codex on each turn, Grok on the live
-session, and Pi when its worker is built, which means a Pi session picks up a
-change on its next turn rather than mid-turn.
+Every runtime applies the value its own way. Claude applies it to the live
+conversation, Codex on each turn, Grok and Agy on the live session, and Pi when
+its worker is built, which means a Pi session picks up a change on its next
+turn rather than mid-turn.
+
+Grok and Agy offer their own set of levels per model. A configured level the
+model does not offer is not an error that stops the session: the turn runs at
+the runtime's own level, and the session is told once which level is in effect
+and which are offered. Pick a level the model offers.
 
 Match the effort to the model tier rather than to the runtime: a top-tier model
 runs `high`, every other model runs `xhigh`. Because the config layers cannot

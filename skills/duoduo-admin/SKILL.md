@@ -160,17 +160,18 @@ bare `duoduo` interactive use works without any of them.
   `reset-feishu-session.sh` script in `duoduo-channel-admin` drives
   this CLI; read that script as a worked example if you need to
   batch-archive per channel.
-- **Runtime selection**: Claude, Codex, Grok, and Pi are peer
+- **Runtime selection**: Claude, Codex, Grok, Agy, and Pi are peer
   runtimes. Claude is the default when no runtime is declared; a
-  declared runtime duoduo does not know is refused, not replaced by a fallback. Codex
-  and Grok (`runtime: codex|grok`, or `ALADUO_DEFAULT_RUNTIME`) have
-  **no silent Claude fallback** — install the CLI and log in; an
-  unavailable runtime refuses the turn, and sending the message again
-  after fixing it is enough. Pi ships inside duoduo (nothing to
+  declared runtime duoduo does not know is refused, not replaced by a fallback. Codex,
+  Grok and Agy (`runtime: codex|grok|agy`, or `ALADUO_DEFAULT_RUNTIME`) have
+  **no silent Claude fallback** — install the CLI and have the owner sign
+  in; an unavailable runtime refuses the turn, and
+  sending the message again after fixing it is enough. Adding one to a
+  host: "Adding a runtime to this host" in `duoduo-runtime-admin`. Pi ships inside duoduo (nothing to
   install, always available) with the same no-silent-fallback posture:
   every pi session needs a model pointer (`provider/modelId` via job
   frontmatter, `/model`, or partition frontmatter) and fails actionably
-  without one. Use `ALADUO_DEFAULT_RUNTIME=codex`, `=grok`, or `=pi`
+  without one. Use `ALADUO_DEFAULT_RUNTIME=codex`, `=grok`, `=agy`, or `=pi`
   only for an intentional global default change. A session is bound
   to the runtime that owns its conversation: changing only the runtime
   refuses the session's next turn. Switch with `/clear` first, then

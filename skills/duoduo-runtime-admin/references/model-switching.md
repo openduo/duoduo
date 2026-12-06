@@ -144,15 +144,15 @@ visible to the daemon.
 
 ## Cross-Runtime Cheat Sheet
 
-| Behavior | Claude | Codex |
-| --- | --- | --- |
-| Model list with `/model` | yes (after first turn) | no |
-| Profiled models in `/model` | yes (`claude.model_profiles`) | no (profiles are Claude-only) |
-| Window echoed in the switch ack | yes, + routing | no |
-| Switch takes effect | next turn | next message (thread fork) |
-| `/model reset` timing | next turn | next message |
-| Invalid id detection | next turn reply | next turn reply |
-| Session disruption on switch | none | none |
+| Behavior | Claude | Codex | Grok, Agy |
+| --- | --- | --- | --- |
+| Model list with `/model` | yes (after first turn) | no | no (agy: `agy models` in a terminal) |
+| Profiled models in `/model` | yes (`claude.model_profiles`) | no (profiles are Claude-only) | no |
+| Window echoed in the switch ack | yes, + routing | no | no |
+| Switch takes effect | next turn | next message (thread fork) | the live session |
+| `/model reset` timing | next turn | next message | after `/clear` |
+| Invalid id detection | next turn reply | next turn reply | the switch reply (next turn reply before the first turn) |
+| Session disruption on switch | none | none | none |
 
 ## Related: `/effort` (a separate, independent axis)
 
@@ -163,9 +163,9 @@ worth calling out against `/model`:
 
 - **Timing**: an effort change applies **live** on Claude (immediately,
   no next-turn wait; a Claude model without `max` support runs `max` as
-  `high`) and from the **next message** on Codex and Pi —
-  whereas a `/model` change is always next-turn / next-message on every
-  runtime.
+  `high`), live on Grok and Agy, and from the **next message** on Codex and Pi —
+  whereas a `/model` change is next-turn / next-message on every
+  runtime except Grok and Agy, where it too applies to the live session.
 
 See the `/effort` section of [slash-commands.md](slash-commands.md) for
 the full syntax, the level vocabulary, and reset semantics.

@@ -383,10 +383,14 @@ Grok is auto-detected: install the `grok` CLI, then run `grok login`
 (duoduo probes only the binary). Set `runtime: grok` on a kind, instance,
 job, or partition, or `ALADUO_DEFAULT_RUNTIME=grok` for a global default.
 
+Agy (Google Antigravity CLI) joins as a fifth peer runtime
+the same way: install, owner signs in with `agy acp --login`, restart. See
+"Adding a runtime to this host" in `duoduo-runtime-admin`.
+
 An explicit or default grok that cannot be served is a **hard failure**
 — there is no silent fallback to Claude (Codex now behaves the same). `prompt_mode`
-applies to claude and grok; combining it with `runtime: codex` is still
-rejected.
+applies to claude, grok and pi; combining it with `runtime: codex` is
+rejected, and `override` with `runtime: agy` is rejected.
 
 See the grok-runtime reference under `duoduo-runtime-admin`. Do not set
 `GROK_HOME`.
@@ -594,7 +598,7 @@ v0.8.4 it is refused with a sentence that names the value and the valid ones:
 | job frontmatter | the job fails |
 | subconscious partition frontmatter | the partition is skipped |
 
-Model runtimes are `claude`, `codex`, `grok` and `pi`. Channel configuration
+Model runtimes are `claude`, `codex`, `grok`, `agy` and `pi`. Channel configuration
 also accepts `void`, meant for plugins such as tether whose sessions never
 run a model; do not set it on an ordinary chat channel (see
 `duoduo-channel-admin`). Find every written value first, with the paths

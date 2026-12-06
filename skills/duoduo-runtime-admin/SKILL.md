@@ -1,6 +1,6 @@
 ---
 name: duoduo-runtime-admin
-description: "Manage host-mode duoduo daemon settings, diagnostics, and the `duoduo session`/`job`/`spine` CLIs. Use for: daemon status, config, logs; runtime selection (Claude/Codex/Grok/Pi, ALADUO_DEFAULT_RUNTIME); ALADUO_* keys in ~/.config/duoduo/.env; refreshing subconscious prompts; the `duoduo memory` CLI; reading the Spine log; pruning the usage ledger; third-party model profiles (context caps, routing); codex tool trimming; pi compaction sizing; session management (list, alias, notify or wake by name, archive); the main session (find, set, move, duplicates); job lifecycle from the CLI (list, read, archive, interrupt, reschedule); dashboard share links (owner/public, PIN, tailcat), macOS Full Disk Access. Chinese triggers: 启用 codex/grok/pi runtime, 设置默认 runtime, 打开 debug log, 关闭 telemetry, 调 cadence 频率, 查 daemon 配置/日志, 刷新潜意识, 读 spine, 清理 usage, 给会话起名, 设置/迁移主会话, 唤醒/通知 session, 归档会话, 归档任务, 打断任务, 让任务再跑一次, 模型 profile, 裁剪 codex 工具, pi 只回一个字, 远程看 dashboard/分享小镇, 完全磁盘访问. Feishu/ACP channel settings: duoduo-channel-admin."
+description: "Manage host-mode duoduo daemon settings, diagnostics, and the `duoduo session`/`job`/`spine` CLIs. Use for: daemon status, config, logs; runtime selection and setup (Claude/Codex/Grok/Agy/Antigravity/Pi, ALADUO_DEFAULT_RUNTIME, adding a runtime to a host); ALADUO_* keys in .env; refreshing subconscious prompts; `duoduo memory`; reading the Spine; pruning the usage ledger; third-party model profiles; codex tool trimming; pi compaction sizing; session management (list, alias, notify/wake by name, archive); the main session; job lifecycle from the CLI (list, read, archive, interrupt, reschedule); dashboard share links and tailcat; macOS Full Disk Access. Chinese triggers: 启用 codex/grok/agy/pi runtime, 安装 agy, 升级 grok, 设置默认 runtime, 打开 debug log, 关闭 telemetry, 调 cadence 频率, 查 daemon 配置/日志, 刷新潜意识, 读 spine, 清理 usage, 给会话起名, 设置/迁移主会话, 唤醒/通知 session, 归档会话, 归档任务, 打断任务, 让任务再跑一次, 模型 profile, 裁剪 codex 工具, pi 只回一个字, 远程看 dashboard/分享小镇/本机网页服务, 完全磁盘访问. Feishu/ACP channel settings: duoduo-channel-admin."
 ---
 
 # Duoduo Runtime Admin
@@ -18,7 +18,9 @@ settings in `~/.config/duoduo/.env`.
 Read [references/runtime-settings.md](references/runtime-settings.md) for the
 main host-mode knobs, [references/codex-runtime.md](references/codex-runtime.md)
 before enabling Codex, [references/grok-runtime.md](references/grok-runtime.md)
-before enabling Grok, and [references/pi-runtime.md](references/pi-runtime.md)
+before enabling Grok, [references/agy-runtime.md](references/agy-runtime.md)
+before enabling Agy (Google Antigravity CLI), and
+[references/pi-runtime.md](references/pi-runtime.md)
 before enabling Pi — its Context and compaction section also covers a pi
 session that has started answering with a single character (a filled
 context window, not a broken model).
@@ -63,17 +65,18 @@ unless the user explicitly asked for an edit only.
 Be precise:
 
 - Claude remains the conservative fallback when no runtime is declared.
-- Claude, Codex, Grok, and Pi are peer runtimes for channel sessions,
-  jobs, and eligible background partitions. Codex and Grok are
-  auto-detected: install the CLI and log in (`codex login` / `grok login`).
+- Claude, Codex, Grok, Agy, and Pi are peer runtimes for channel sessions,
+  jobs, and eligible background partitions. Codex, Grok and Agy are
+  auto-detected: install the CLI and have the owner sign in (table below).
   A failed probe is retried on the next message, so no restart is needed
-  for message routing; setup-card runtime lists still come from the boot
-  probe and need `duoduo daemon restart` to pick up a new install. Pi ships
-  inside duoduo — nothing to install, always reported available, but every
-  pi session needs a model pointer (`provider/modelId`) from job
-  frontmatter, `/model`, or partition frontmatter.
+  for message routing; setup-card and ManageJob runtime lists still come
+  from the boot probe and need `duoduo daemon restart` to pick up a new
+  install. Pi ships inside duoduo — nothing to install, always reported
+  available, but every pi session needs a model pointer
+  (`provider/modelId`) from job frontmatter, `/model`, or partition
+  frontmatter.
 - Runtime selection can happen per actor, per channel kind, or globally with
-  `ALADUO_DEFAULT_RUNTIME` (`claude`, `codex`, `grok`, or `pi`).
+  `ALADUO_DEFAULT_RUNTIME` (`claude`, `codex`, `grok`, `agy`, or `pi`).
 - A runtime value duoduo does not know is refused, never replaced by another
   runtime: in `ALADUO_DEFAULT_RUNTIME` the daemon does not boot; in a channel
   descriptor the turns whose runtime that layer selects are refused (a valid
@@ -81,13 +84,44 @@ Be precise:
   is skipped — each with a sentence naming the value and the valid ones.
   `void` is a channel value meant for plugins such as tether whose sessions
   never run a model; it is refused as the default, on a job, and on a partition.
-- duoduo checks only the binary for both `codex` and `grok`
-  (`<cli> --version`), never the login. Verify the login yourself before
-  routing work to either: `codex login status` for codex; for grok, run a
-  first session and read its reply. Explicit codex or grok that cannot be served
-  is a hard failure — the turn is refused with the reason, never run on
-  Claude. Pi is the same posture: a pi session with no resolvable model
-  fails with the fix named in the reply, never a silent Claude run.
+- duoduo checks only the binary for `codex`, `grok` and `agy`
+  (`<cli> --version` must answer), never the login. Verify the
+  login yourself before routing work to one: `codex login status` for codex;
+  for grok and agy, run a first session and read its reply. Explicit codex,
+  grok or agy that cannot be served is a hard failure — the turn is refused
+  with the reason, never run on Claude. Pi is the same posture: a pi session
+  with no resolvable model fails with the fix named in the reply, never a
+  silent Claude run.
+
+### Adding a runtime to this host
+
+Sign-in is always a command the owner runs in their own terminal on the
+host; never take a token or key in chat. After any install or upgrade,
+`duoduo daemon restart -r "<runtime> installed — re-probing runtimes"`.
+
+| runtime | install check (on the daemon's PATH) | owner signs in with | read first |
+| --- | --- | --- | --- |
+| codex | `codex --version` | `codex login` (check: `codex login status`) | [codex-runtime.md](references/codex-runtime.md) |
+| grok | `grok --version` (any version) | `grok login` | [grok-runtime.md](references/grok-runtime.md) |
+| agy | install: `curl -fsSL https://antigravity.google/cli/install.sh \| bash`; then `agy --version` | an interactive `agy` start, or `agy acp --login` | [agy-runtime.md](references/agy-runtime.md) |
+| pi | nothing to install | nothing; each session needs a `provider/modelId` | [pi-runtime.md](references/pi-runtime.md) |
+
+### What differs when choosing a runtime
+
+| runtime | `prompt_mode: override` | `/model`, `/effort` apply | its own scheduling and goals |
+| --- | --- | --- | --- |
+| claude | honoured | next turn; effort live | not in duoduo's tool list |
+| codex | n/a (`prompt_mode` is refused on a codex job) | next message | turn off `goals` in `~/.codex/config.toml` (codex-runtime.md) |
+| grok | honoured | live; the level must be one the model offers | refused by duoduo; use `ManageJob` |
+| agy | refused | live; the level must be one the model offers | removed by duoduo; use `ManageJob` |
+| pi | honoured | next message | none |
+
+On grok and agy, subagents work in channel and job sessions and are removed
+in subconscious partitions. System sessions always run on claude. agy keeps
+only one shipped helper subagent, and its tool budget is shared with the
+host's skills: `ManageJob` arrives from the second turn of each agy process,
+and a host with many skills can crowd out the other duoduo tools. See
+[agy-runtime.md](references/agy-runtime.md) for what to do.
 
 ### Switching a session's runtime
 
@@ -144,6 +178,13 @@ or a partition needs it directly.
   activity and token usage.
 - Disabling telemetry persistence stops JSONL writes but does not necessarily
   suppress every in-process debug log line.
+- Vendor telemetry is a separate matter and needs no setting: duoduo starts
+  every claude, codex, grok and agy process with that vendor's telemetry
+  switched off for that process, does not turn off grok or agy auto-update,
+  and never edits the owner's own settings files (an OpenTelemetry export the owner configured for codex keeps
+  working). Pi has no reporting. Data settings on the owner's grok or Google
+  account have no per-process switch; they are the owner's to set with the
+  vendor.
 - Use `duoduo daemon config` to inspect the current effective value before
   claiming what the default is on this machine.
 
@@ -179,7 +220,8 @@ see [references/pi-runtime.md](references/pi-runtime.md).
 
 When the user wants a model for **many** sessions rather than one — every
 session of a channel kind, or the whole host — that is a model default
-(`claude.model` / `codex.model` / `pi.model` / `grok.model`, 0.8.1+), set with
+(`claude.model` / `codex.model` / `pi.model` / `grok.model` / `agy.model`,
+0.8.1+), set with
 `duoduo session config` at the global, kind, or instance layer. Read
 [references/model-defaults.md](references/model-defaults.md) for the layers,
 what outranks what, and the two things `/model` now reports: the config layer a
@@ -205,9 +247,9 @@ number, confirm before writes that cost a rebuild.
 (`low | medium | high | xhigh | max`) — an independent axis from `/model`.
 It applies live on Claude (a Claude model without `max` support runs `max`
 as `high`), and from the next message on Codex and Pi (on
-Pi the levels map onto pi's native thinking levels). Invalid values are
-rejected up front; on Grok the level must be one the model supports,
-otherwise the change is rejected. See the `/effort`
+Pi the levels map onto pi's native thinking levels), and live on Grok and
+Agy. Invalid values are rejected up front; on Grok and Agy the level must be
+one the model offers, otherwise the change is rejected. See the `/effort`
 section of [references/slash-commands.md](references/slash-commands.md).
 Both knobs are also settable per session from the CLI (0.8.0+) via
 `duoduo session model` / `duoduo session effort` — see
@@ -359,6 +401,9 @@ restart ends every share.
 Sending a link and its PIN, TTL and viewer limits, reading `--status`, the
 notices main receives, errors, and installing tailcat v0.8.0:
 [references/dashboard-share.md](references/dashboard-share.md).
+
+A share serves the dashboard only. To open another web service of this host
+from elsewhere, see "Another web service on this host" in the same reference.
 
 ## Full Disk Access on macOS (0.8.9+)
 

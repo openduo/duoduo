@@ -1,4 +1,4 @@
-# Remote dashboard share: sending, limits, status, errors, tailcat
+# Remote dashboard share: sending, limits, status, errors, other web services, tailcat
 
 Read after `SKILL.md` → "Remote Dashboard", which has the two link kinds and the commands.
 
@@ -9,6 +9,7 @@ Contents:
 - [Reading `--status`](#reading---status)
 - [Notices the main session receives](#notices-the-main-session-receives)
 - [Errors](#errors)
+- [Another web service on this host](#another-web-service-on-this-host)
 - [Prerequisite: tailcat v0.8.0](#prerequisite-tailcat-v080)
 
 ## Sending a share
@@ -111,6 +112,31 @@ The daemon tells the main session about three events, at most once per share.
   `duoduo daemon restart -r "<what changed>"`. Otherwise upgrade first.
 - An "upgrade it" screen on the page: this host's duoduo predates the remote
   dashboard; the share itself is fine.
+
+## Another web service on this host
+
+`duoduo dashboard share` serves the dashboard and nothing else. When the owner
+asks to open another web service of this host (a port on localhost) from
+another machine, use tailcat directly. This needs tailcat on the owner's
+device too, so it does not work from a phone or the Feishu sidebar; say so
+if that is where they want it.
+
+1. The owner, on their device, creates a client key once:
+   `tailcat genkey --client --key=client-default`. They send you the public
+   key it prints (it is not a secret).
+2. On this host: `tailcat serve --key=new --allow=<that key> <port>`. It
+   prints a `tc...` address; send it to the owner's direct chat.
+3. The owner runs `tailcat forward --open-browser <tc-address> 0:<port>`.
+
+Rules:
+
+- Always pass `--allow`. Without it, anyone holding the address reaches the
+  port. There is no PIN, no expiry and no viewer limit: access lasts as long
+  as the `tailcat serve` process. End it when the owner is done.
+- Serve one named port only. Never `all`, `exit-node`, `ssh`, `files`, a
+  port mapping to another machine, a Unix socket, or the daemon's own port.
+- Before starting, tell the owner what this exposes: everything the service
+  serves, to their device, until you stop the process.
 
 ## Prerequisite: tailcat v0.8.0
 

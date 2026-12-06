@@ -83,7 +83,7 @@ duoduo channel ambient room add <room_id> --workspace <absolute path> \
 ```
 
 - Every argument except `--name` and `--pocket` is required; nothing has a default.
-- The daemon decides which runtimes it accepts (today `claude`, `codex`, `grok`, `pi`); an unknown one is refused with that list.
+- The daemon decides which runtimes it accepts (today `claude`, `codex`, `grok`, `agy`, `pi`); an unknown one is refused with that list.
 - Do not use `duoduo channel ambient doctor`: the channel has no doctor mode, so it starts a full channel in the foreground.
 - `<room_id>` matches `[A-Za-z0-9_-]+`; with the `ambient-` prefix it must fit the daemon's
   128-character channel id limit.

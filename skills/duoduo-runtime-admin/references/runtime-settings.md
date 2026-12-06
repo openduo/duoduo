@@ -81,14 +81,14 @@ binary or env from your shell.
   and makes more old bare-id `duoduo spine show` calls fall back to a full scan.
   `--date` narrows that scan. Verify the
   effective cutoff in the boot log's `spine by-id index retention` line.
-- `ALADUO_DEFAULT_RUNTIME` (`claude`, `codex`, `grok`, or `pi`): global fallback
+- `ALADUO_DEFAULT_RUNTIME` (`claude`, `codex`, `grok`, `agy`, or `pi`): global fallback
   for actors without a more-specific runtime declaration. Absent or empty
   means `claude`. Any other value, `void` included, stops the daemon at boot
   with a sentence naming it (before v0.8.4 it fell back to `claude` silently). Use a channel kind
-  descriptor when only one surface should change. `grok` or `codex` here is a
-  hard failure (the turn is refused) if the CLI is missing — neither falls
-  back to Claude; a codex that is not logged in fails its first turn with
-  codex's own authentication error. Changing this key does not move
+  descriptor when only one surface should change. `codex`, `grok` or `agy`
+  here is a hard failure (the turn is refused) if the CLI is missing or does
+  not answer `--version` — none falls back to Claude; a CLI that is not signed
+  in fails its first turn with its own authentication error. Changing this key does not move
   existing sessions: a session bound to another runtime refuses its next turn
   until it is `/clear`ed or the key is reverted (see SKILL.md, "Switching a
   session's runtime").

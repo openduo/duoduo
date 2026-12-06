@@ -18,10 +18,11 @@ uses the same knobs but executes `_x.ai/compact_conversation` (silent, no
 channel ack). Pi uses the same two knobs too, and pi compaction is
 **two-layer**: pi's own native threshold compaction stays on (inherited from
 the user's pi settings) alongside duoduo's idle auto-compact — both layers
-coexist by design. Codex remains the only excluded runtime. Grok compact
-returns no token counts, so the fuse and the compact notice never
-self-calibrate on a grok-only session — do not treat the first grok
-idle-compact as a calibration measurement. Pi is in the same boat: its
+coexist by design. Agy uses the same knobs and runs agy's own `/compact`.
+Codex remains the only excluded runtime. Grok and agy compact
+return no token counts, so the fuse and the compact notice never
+self-calibrate on a grok-only or agy-only session — do not treat the first
+grok or agy idle-compact as a calibration measurement. Pi is in the same boat: its
 compact result reports the pre-compaction size only (right after a
 compaction pi cannot measure the new resident context yet), so the fuse
 never self-calibrates on a pi-only session either. Pi is cheaper in the
@@ -131,8 +132,8 @@ a single cycle's G; watch the trend across a few compactions.
 4. **First auto-compaction IS the calibration** (Claude, which writes
    `compact_stats`): when the first compact notice arrives, read
    `suggested_min_context_tokens` and retune the instance to it.
-   No pre-calibration ritual is needed for new kinds. Grok does not
-   emit that notice; skip this step on grok. Pi does not emit it either
+   No pre-calibration ritual is needed for new kinds. Grok and agy do not
+   emit that notice; skip this step on them. Pi does not emit it either
    (its compact result has no post-compaction total) — skip on pi too,
    and tune pi thresholds by the break-even formula alone.
 5. When the owner says a conversation is precious ("这个会话的上下文别动"),

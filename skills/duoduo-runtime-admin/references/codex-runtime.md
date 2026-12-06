@@ -37,7 +37,7 @@ that is not signed in shows codex's own auth error on the first turn.
 
 **Codex has no silent Claude fallback.** A session or job configured for
 codex while codex is unavailable (CLI missing) has its
-turn refused with the reason named — the same posture as grok and pi. It
+turn refused with the reason named — the same posture as grok, agy and pi. It
 never runs on Claude instead.
 
 Optional persistent key:
@@ -64,7 +64,7 @@ Duoduo picks a runtime by specificity:
 1. Actor-level declaration, such as a channel descriptor, job frontmatter, or
    partition frontmatter.
 2. Channel-kind default in `kernel/config/<kind>.md`.
-3. Global default: `ALADUO_DEFAULT_RUNTIME` (`claude`, `codex`, `grok`, or `pi`).
+3. Global default: `ALADUO_DEFAULT_RUNTIME` (`claude`, `codex`, `grok`, `agy`, or `pi`).
 4. Conservative fallback: `claude`.
 
 Use `ALADUO_DEFAULT_RUNTIME=codex` only when the operator wants all actors

@@ -258,13 +258,13 @@ Duoduo picks a runtime by specificity:
    frontmatter, or partition frontmatter (`runtime: pi`).
 2. Channel-kind default in `kernel/config/<kind>.md`.
 3. Global default: `ALADUO_DEFAULT_RUNTIME` (`claude`, `codex`,
-   `grok`, or `pi`).
+   `grok`, `agy`, or `pi`).
 4. Conservative fallback: `claude`.
 
 **Pi has no silent Claude fallback.** An explicit `runtime: pi` (or a
 pi global default) whose session has no resolvable model is a hard
-failure at drain time, with the fix named in the reply. Codex and
-grok take the same no-fallback posture when unavailable.
+failure at drain time, with the fix named in the reply. Codex, grok
+and agy take the same no-fallback posture when unavailable.
 
 ## `/model` and `/effort` on pi
 
@@ -414,7 +414,8 @@ there.
   The job needs frontmatter `model: provider/modelId`.
 - `prompt_mode` applies to **claude, grok, and pi** (`append` default,
   or `override`). Combining `prompt_mode` with `runtime: codex` is
-  rejected; combining it with pi is accepted.
+  rejected, and so is `override` with `runtime: agy`; combining it with
+  pi is accepted.
 - Delegation FROM a pi session is `ManageJob` — there is no `Agent`
   tool on pi (see Caveats).
 
@@ -546,7 +547,7 @@ issues:
   auto-confirms a trust prompt; an untrusted project simply loads no
   project extensions.
 - **`permission_profile` does not apply to pi in v1.** Pi runs as a
-  bypass peer, exactly like Codex and Grok. Claude remains the only
+  bypass peer, exactly like Codex, Grok and Agy. Claude remains the only
   runtime with the permission ladder.
 - **No `Agent` / `TaskStop` on pi.** Delegation is
   `ManageJob` (spawn a job, get notified). Subconscious partitions

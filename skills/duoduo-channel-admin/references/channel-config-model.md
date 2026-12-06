@@ -99,7 +99,7 @@ so read the effective surface rather than trusting a quiet log.
 
 ### Binding and runtime keys
 
-- `runtime` — one of `claude`, `codex`, `grok`, `pi`, or `void`. The agent runtime this
+- `runtime` — one of `claude`, `codex`, `grok`, `agy`, `pi`, or `void`. The agent runtime this
   instance is bound to. Readers default to `claude` when absent. A value that is
   written but not one of these is refused, never replaced by another layer's
   value or the default: each turn of a session whose runtime it selects is refused with a sentence naming the value, and `/model` /
@@ -116,12 +116,15 @@ so read the effective surface rather than trusting a quiet log.
   sync. A session stays bound to the runtime that owns its conversation:
   changing this key on an instance with a bound session is refused (`/clear`
   those sessions first), and a kind-level change makes bound sessions refuse
-  their next turn. Explicit `codex` or `grok` that cannot be served is a hard
+  their next turn. Explicit `codex`, `grok` or `agy` that cannot be served is a hard
   failure (no silent Claude fallback); explicit `pi` is the same posture — pi ships inside duoduo
   and is always available, but a pi session with no model pointer
   (`provider/modelId`) fails actionably instead of running on Claude.
   `prompt_mode` applies to claude, grok, and pi; combining it with
-  `runtime: codex` is rejected.
+  `runtime: codex` is rejected. `prompt_mode: override` with `runtime: agy`
+  is refused when written with `duoduo session config`, and a turn that
+  meets the pair across layers is refused (agy cannot replace its system
+  prompt).
 - `bound_by` — channel-local identity of the operator who ran setup
   (e.g. a Feishu `open_id`). Used by channel-feishu's `/setup` command
   to decide whether a re-bind attempt in a group chat is allowed. A

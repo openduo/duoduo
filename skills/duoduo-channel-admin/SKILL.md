@@ -79,9 +79,10 @@ channel of a kind; **instance-level** for one specific channel.
 Editable keys by hand:
 
 - `new_session_workspace`
-- `prompt_mode` (claude, grok, and pi; refused on an explicit `runtime: codex` job)
+- `prompt_mode` (claude, grok, and pi; refused on an explicit `runtime: codex` job;
+  `override` refused with `runtime: agy`)
 - `time_gap_minutes`
-- `runtime` (`claude` | `codex` | `grok` | `pi` — pi sessions also need a
+- `runtime` (`claude` | `codex` | `grok` | `agy` | `pi` — pi sessions also need a
   model pointer; see duoduo-runtime-admin's pi-runtime reference). A live
   session is bound to its runtime: `/clear` it before changing this key,
   or its next turn is refused. A value duoduo does not know is refused on
