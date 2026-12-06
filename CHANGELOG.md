@@ -2,6 +2,108 @@
 
 All notable changes to this project will be documented here.
 
+## [v0.9.0] - 2026-12-06
+
+Google Antigravity CLI (`agy`) joins duoduo as a peer runtime over ACP, and
+Grok moves to standard MCP over the daemon's unix socket so both xAI release
+channels (2.x and 1.0.x) keep full access to duoduo tools. Every spawned
+runtime now runs with vendor telemetry off and without client-side turn
+timeouts, and duoduo's six tool definitions are 63% smaller.
+
+Upgrading means reinstalling core (0.9.0), protocol (0.9.0) and the Feishu
+channel (0.9.0), then restarting the daemon and every Feishu instance. The
+ACP channel stays at 0.8.4 and the macOS launcher package stays at 0.1.0.
+The bundled agent SDK moves to `^0.3.337` (Claude Code 2.1.337); pi moves
+to 1.8.0 (clearing all critical, high and moderate production audit
+advisories in `cross-spawn` and `minimatch`).
+
+Behaviour changes to know about:
+
+- **Grok and Agy turns have no client-side timeout.** Grok's 1-hour turn cap
+  and 30-second request timeout are removed; long tasks run to completion
+  and `/cancel` aborts them immediately. Both Grok release channels (2.x and
+  1.0.x) are accepted — availability checks only that `grok --version`
+  answers.
+- **Agy rejects `prompt_mode: override` and loads `ManageJob` lazily.**
+  Choosing `prompt_mode: override` with `runtime: agy` is refused at job
+  creation, config write and run time. Because agy shares one 20,000-token
+  pool across skills and MCP tools, `ManageJob` is served through a lazy MCP
+  server that starts on the first prompt; it may not be callable until the
+  second turn of a fresh agy process.
+- **Vendor telemetry is off for every spawned runtime.** Codex, Grok and Agy
+  processes are now spawned with vendor telemetry disabled, matching Claude.
+- **Unsupported stored effort levels no longer block turns.** On Grok and
+  Agy, when a session's stored effort level is not offered by the runtime,
+  the turn runs at the runtime's own default and the session is told once
+  per model and level.
+- **Homebrew Node path stability takes effect on the second restart.** On
+  macOS hosts installed via Homebrew, the daemon now records Homebrew's
+  stable `opt` symlink instead of a versioned Cellar directory so
+  `brew upgrade node` no longer breaks launchd restarts or child spawns.
+  Because the upgrade's own restart runs in the previous daemon process, run
+  one more `duoduo daemon restart` after upgrading to update the launchd
+  plist.
+- **Claude Code changes (2.1.333–2.1.337).** Auto-compact's per-model
+  default moves near 400K on most current 1M models (active now on
+  third-party providers); set `autoCompactWindow` under `modelSettings` or
+  `CLAUDE_CODE_AUTO_COMPACT_WINDOW` to keep 1M. The SDK's
+  `mcpServersDelivery` default moved from `'argv'` to `'initialize'`.
+- **pi changes (1.8.0).** Adds stateless MCP `2026-07-28` support and
+  `pi.appendUsage()` for extensions; fixes DeepSeek prompt prefix caching
+  (`deepseek-flash` and `deepseek-v4-pro`), same-tick `prompt()` queuing,
+  and per-session skill memory retention.
+
+### Features
+
+- **Agy runtime (`runtime: agy`).** Google Antigravity CLI (`agy acp`) is
+  auto-detected when `agy` is on the daemon's PATH and can be selected for
+  channels, jobs, subconscious partitions, or `ALADUO_DEFAULT_RUNTIME=agy`.
+  Sessions run with code-owned agent allowlists that remove scheduling,
+  workflow, swarm and self-defined subagent built-ins while keeping one
+  shipped helper subagent; subconscious partitions also drop subagents, and
+  subagents cannot call `Skip`. `/model`, `/effort`, `/compact`, `/clear`,
+  `/cancel`, dashboard cache rates and Feishu runtime badges support `agy`.
+- **Grok runtime over standard MCP and client hook enforcement.** Grok tools
+  now run through a per-session MCP endpoint on the daemon's unix socket
+  instead of the removed x.ai reverse channel, restoring full duoduo tool
+  access on Grok 2.x while continuing to work on 1.0.x builds. Tool policy
+  is enforced via ACP PreToolUse hooks (blocking goals, account-synced
+  tether relays, subagent `Skip`, and subagents in partitions), subagent
+  updates are isolated from parent turns, and `Skip` cancels the turn
+  cleanly.
+- **63% smaller duoduo tool definitions.** The six duoduo tool definitions
+  are trimmed to cut per-turn context overhead across all runtimes, moving
+  recovery guidance into error and receipt messages. On the pi runtime,
+  `QueueOutboundAttachment` now queues synchronously so channel refusals
+  reach the model in the same turn.
+- **Recurring and cross-turn work routed to `ManageJob`.** The system prompt
+  now explicitly directs recurring checks and cross-turn follow-ups to
+  `ManageJob` across all runtimes instead of ad-hoc background shell loops.
+
+### Bug Fixes
+
+- **Claude background shell continuations no longer drop duoduo tools.** In
+  non-streaming Claude sessions (such as scheduled jobs), launching a
+  top-level background shell command previously closed stdin after the first
+  turn, causing subsequent in-process MCP tool calls (`Notify`, `ManageJob`,
+  and others) to fail with `"tool call was interrupted"`. The runner now
+  holds stdin open until top-level background shells complete and suspends
+  the idle watchdog while they run.
+- **Stable Homebrew Node path on macOS.** The daemon's launchd plist and
+  child-process spawns (pi workers and tunnel watcher) now record Homebrew's
+  unversioned `opt` link when it resolves to the running Node binary,
+  preventing broken restarts after `brew upgrade node`.
+- **Codex `Notify` loop guard reads live depth.** Codex sessions previously
+  captured notify depth once at thread start; tool calls now read the
+  current turn's depth each time.
+- **Grok version gate removed.** Availability probing no longer rejects Grok
+  1.0.x public-channel builds based on major version number.
+- **Grok and Agy turn-lifecycle hardening.** Prevents steering into turns
+  already ended by `Skip`, guards against unhandled `EPIPE` errors on child
+  stdin and bridge stdout, recycles live Agy sessions when appended prompts
+  drift, and re-applies model and effort after an Agy child restart.
+
+
 ## [v0.8.10] - 2026-11-28
 
 A dashboard share now comes in two kinds, an owner link and a public link
