@@ -49,8 +49,8 @@ instead of assuming `~/aladuo` or `~/.aladuo`.
 ## Mental Model
 
 - `stdio` is the default direct operator surface after onboarding.
-- In host mode, the daemon runs as a detached background process with PID
-  tracking.
+- The daemon runs under launchd on macOS. Other hosts use a detached
+  background process with PID tracking.
 - `duoduo` from the same real directory re-attaches the same stdio session
   rather than creating an unrelated one.
 - Channel plugins extend duoduo to external surfaces such as Feishu.
@@ -58,6 +58,36 @@ instead of assuming `~/aladuo` or `~/.aladuo`.
 - Instance descriptors override one specific channel instance.
 - Host-mode persistence lives in files; changing a file is often the actual
   control-plane action.
+
+## Optional native daemon
+
+Use this only when the installed CLI supports native host selection and the
+operator has supplied a compatible executable. A normal installation needs no
+selector. The choice applies to the daemon process. Sessions keep their own
+Claude, Codex, Pi, Grok or agy configuration.
+
+1. Check `duoduo daemon status` and `duoduo daemon config`. Keep one daemon
+   per runtime directory. Starting again leaves a healthy process in place.
+2. For an authorized switch, supply the absolute executable path to the CLI.
+   If the daemon is stopped, use `daemon start` with the same environment.
+
+   ```bash
+   ALADUO_RUST_DAEMON="/absolute/path/to/duoduo-kernel" \
+     duoduo daemon restart -r "selected the native daemon"
+   duoduo daemon status
+   ```
+
+3. On a detached host, supply the selector on each start and restart. A
+   loaded macOS job remembers the executable. Supply the selector again if
+   the job is unloaded or the executable has moved. Check the path after
+   an upgrade.
+4. To return to the default after approval, remove the selector from the
+   launch environment, stop the daemon, then start it and verify status.
+   Restarting a loaded macOS job alone retains the selected program.
+
+If the new process fails to start, read `duoduo daemon logs`. Keep the
+existing runtime files. Never start a second writer or delete a lock to
+force a switch.
 
 ## Upgrade Flow
 

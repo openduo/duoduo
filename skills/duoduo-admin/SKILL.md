@@ -30,8 +30,10 @@ Keep the explanation concrete and filesystem-first.
 - `kernel/config/<kind>.md` stores per-channel-kind defaults and kind prompts.
 - `var/channels/<channel_id>/descriptor.md` stores per-channel-instance
   overrides and instance prompts.
-- The host daemon is a detached background process. Updating package files alone
-  does not replace the running process.
+- macOS uses launchd. Other hosts start a detached process. A package update
+  takes effect when the daemon restarts. If the operator selected a separate
+  native executable, check the [host selection rules](references/host-mode-map.md#optional-native-daemon)
+  before restarting.
 - Re-opening `duoduo` from the same real workspace path re-attaches the same
   stdio session key instead of creating a brand-new conversation surface.
 

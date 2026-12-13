@@ -52,6 +52,10 @@ Typical keys:
 - `ALADUO_CODEX_SANDBOX` (codex is auto-detected; no enable flag —
   see codex-runtime reference)
 
+If the operator selected a separate native executable, preserve that choice
+using the [host selection rules](../duoduo-admin/references/host-mode-map.md#optional-native-daemon).
+The executable selector is independent of `ALADUO_DEFAULT_RUNTIME`.
+
 After changing daemon env settings, run:
 
 ```bash
