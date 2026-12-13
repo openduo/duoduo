@@ -61,10 +61,18 @@ instead of assuming `~/aladuo` or `~/.aladuo`.
 
 ## Optional native daemon
 
-Use this only when the installed CLI supports native host selection and the
-operator has supplied a compatible executable. A normal installation needs no
-selector. The choice applies to the daemon process. Sessions keep their own
-Claude, Codex, Pi, Grok or agy configuration.
+Install `@openduo/duoduo` as usual. A distribution that ships the native
+daemon uses an exact-version dependency for the host OS, CPU and Linux
+libc. Keep optional dependencies enabled. The Node CLI finds the executable
+automatically. No separate kernel install or selector is needed.
+Sessions keep their own Claude, Codex, Pi, Grok or agy configuration.
+
+Check `duoduo daemon status` after every upgrade. If the platform dependency
+is missing or has the wrong version, keep the healthy daemon running.
+Repair the installation in the original prefix before restarting. See the
+[upgrade precautions](upgrade-playbook.md#native-daemon-upgrades).
+
+For a separately supplied executable, use a CLI with native host selection.
 
 1. Check `duoduo daemon status` and `duoduo daemon config`. Keep one daemon
    per runtime directory. Starting again leaves a healthy process in place.

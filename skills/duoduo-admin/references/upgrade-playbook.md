@@ -4,6 +4,7 @@ Contents:
 
 - [Upgrading from inside a session (read this first if you are an agent)](#upgrading-from-inside-a-session-read-this-first-if-you-are-an-agent)
 - [One-line summary](#one-line-summary)
+- [Native daemon upgrades](#native-daemon-upgrades)
 - [Step 1 — Preflight (accelerator)](#step-1--preflight-accelerator)
 - [Step 2 — Pick the branch](#step-2--pick-the-branch)
 - [SDK architecture change landing in v0.5](#sdk-architecture-change-landing-in-v05)
@@ -65,7 +66,8 @@ Running from a terminal, over SSH, or from DuoduoManager? None of this applies
 
 ## One-line summary
 
-Standard upgrade is two commands:
+For a native distribution, check the [platform dependency](#native-daemon-upgrades)
+before restarting. The standard upgrade uses two commands.
 
 ```bash
 npm install -g @openduo/duoduo@latest
@@ -79,9 +81,21 @@ the upgraded daemon — the bot accepts messages and answers none. See
 "Transport change landing in v0.7.0" below; that section is mandatory
 reading for this upgrade, not a footnote.
 
-The rest of this playbook only matters when (a) the user is crossing
-the v0.5 boundary AND has a Feishu channel, or (b) something goes
-wrong and we need to fall back to first-principles.
+### Native daemon upgrades
+
+Keep optional dependencies enabled. A native distribution installs the
+matching kernel with the CLI. If lifecycle scripts are disabled, an older
+CLI such as v0.9.0 can stop a working daemon even when the kernel is
+missing. In that case, install the new package in the prefix that owns
+the current CLI, then run the restart command with the **new** CLI.
+Check `duoduo daemon status` even if the upgrade reports success.
+
+If validation fails, leave the running daemon alone and restore the
+matching packages. To roll back after a switch, stop the new daemon,
+restore the previous CLI package and its dependencies in the same prefix,
+then start the daemon and verify status. Preserve any
+[operator-selected executable](host-mode-map.md#optional-native-daemon)
+that the previous installation used.
 
 ### Prefer `duoduo upgrade` where it is available
 

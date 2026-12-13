@@ -31,9 +31,9 @@ Keep the explanation concrete and filesystem-first.
 - `var/channels/<channel_id>/descriptor.md` stores per-channel-instance
   overrides and instance prompts.
 - macOS uses launchd. Other hosts start a detached process. A package update
-  takes effect when the daemon restarts. If the operator selected a separate
-  native executable, check the [host selection rules](references/host-mode-map.md#optional-native-daemon)
-  before restarting.
+  takes effect when the daemon restarts. For a native distribution or a
+  separately selected executable, check the [host selection rules](references/host-mode-map.md#optional-native-daemon)
+  before upgrading or restarting.
 - Re-opening `duoduo` from the same real workspace path re-attaches the same
   stdio session key instead of creating a brand-new conversation surface.
 
