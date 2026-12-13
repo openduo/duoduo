@@ -85,16 +85,15 @@ binary or env from your shell.
   for actors without a more-specific runtime declaration. Absent or empty
   means `claude`. Any other value, `void` included, stops the daemon at boot
   with a sentence naming it (before v0.8.4 it fell back to `claude` silently). Use a channel kind
-  descriptor when only one surface should change. `codex`, `grok` or `agy`
+  descriptor when only one surface should change. `codex`, `grok`, `agy` or `pi`
   here is a hard failure (the turn is refused) if the CLI is missing or does
   not answer `--version` — none falls back to Claude; a CLI that is not signed
   in fails its first turn with its own authentication error. Changing this key does not move
   existing sessions: a session bound to another runtime refuses its next turn
   until it is `/clear`ed or the key is reverted (see SKILL.md, "Switching a
   session's runtime").
-  `pi` never lacks an install (it ships inside duoduo), but a pi session with
-  no model pointer is the same hard-failure posture: an actionable error,
-  never a silent Claude run. See [pi-runtime.md](pi-runtime.md).
+  Pi requires the user's `pi` on the daemon's PATH and an explicit
+  model pointer. See [pi-runtime.md](pi-runtime.md).
 - `ALADUO_CODEX_SANDBOX` (codex is auto-detected from v0.5; there is
   no enable flag. See [codex-runtime.md](codex-runtime.md).)
 - `CLAUDE_CODE_EXECUTABLE`: explicit Claude Code runtime override for

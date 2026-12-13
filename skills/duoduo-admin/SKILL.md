@@ -162,16 +162,13 @@ bare `duoduo` interactive use works without any of them.
   batch-archive per channel.
 - **Runtime selection**: Claude, Codex, Grok, Agy, and Pi are peer
   runtimes. Claude is the default when no runtime is declared; a
-  declared runtime duoduo does not know is refused, not replaced by a fallback. Codex,
-  Grok and Agy (`runtime: codex|grok|agy`, or `ALADUO_DEFAULT_RUNTIME`) have
-  **no silent Claude fallback** — install the CLI and have the owner sign
-  in; an unavailable runtime refuses the turn, and
-  sending the message again after fixing it is enough. Adding one to a
-  host: "Adding a runtime to this host" in `duoduo-runtime-admin`. Pi ships inside duoduo (nothing to
-  install, always available) with the same no-silent-fallback posture:
-  every pi session needs a model pointer (`provider/modelId` via job
-  frontmatter, `/model`, or partition frontmatter) and fails actionably
-  without one. Use `ALADUO_DEFAULT_RUNTIME=codex`, `=grok`, `=agy`, or `=pi`
+  declared runtime duoduo does not know is refused. For Codex, Grok,
+  Agy and Pi, check that the daemon can find the user's chosen CLI.
+  A failed check never routes the turn to Claude. See "Adding a runtime
+  to this host" in `duoduo-runtime-admin`. Pi is listed only when
+  `pi --version` succeeds at startup. Each Pi session needs a model
+  selected as `provider/modelId` in runtime settings, `/model`, job
+  frontmatter, or partition frontmatter. Use `ALADUO_DEFAULT_RUNTIME=codex`, `=grok`, `=agy`, or `=pi`
   only for an intentional global default change. A session is bound
   to the runtime that owns its conversation: changing only the runtime
   refuses the session's next turn. Switch with `/clear` first, then
