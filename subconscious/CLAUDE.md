@@ -33,10 +33,14 @@ Each partition's CLAUDE.md starts with YAML frontmatter:
 ---
 schedule:
   enabled: true
-  cooldown_ticks: 1
+  # cooldown_ticks: set by the owner, never by a partition
   max_duration_ms: 60000
 ---
 ```
+
+`cooldown_ticks` sets how often a partition runs, and so what it costs.
+The owner sets it. A partition without `cooldown_ticks` is never
+scheduled; a partition I create waits for the owner to add it.
 
 The body after the frontmatter is the partition's purpose —
 what it does when it wakes up.
