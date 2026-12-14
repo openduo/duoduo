@@ -768,24 +768,34 @@ to v0.9.1 or later. Check with `duoduo --version` before the upgrade.
 **A partition without `cooldown_ticks` is no longer scheduled.** Before,
 a partition `CLAUDE.md` whose `schedule:` omitted `cooldown_ticks` ran on
 every tick. Now there is no default: such a partition does not run. Before
-the upgrade, check every partition under `<kernel>/subconscious/` and give
-each one you want running an explicit `cooldown_ticks`:
+the upgrade, list the partitions that lack the key and give each one you
+want running an explicit `cooldown_ticks`:
 
 ```bash
-grep -L 'cooldown_ticks' <kernel>/subconscious/*/CLAUDE.md
+grep -L '^ *cooldown_ticks:' <kernel>/subconscious/*/CLAUDE.md
 ```
+
+After the upgrade, the daemon log names every partition it skips:
+`[playlist] Partition "<name>" has no schedule.cooldown_ticks, so it is not scheduled`.
 
 **Removed settings — a leftover value is ignored, nothing fails:**
 
 - `additionalDirectories` in job frontmatter, channel kind/instance
   config and `duoduo session config`. With permissions bypassed it granted
-  no file access. A value already in a file parses and has no effect.
+  no file access. A value already in a file parses and has no effect; a
+  `ManageJob` call that still passes it is refused with a message naming
+  the argument.
 - The descriptor `stream` key.
 - `FEISHU_GROUP_CONTEXT_REMINDER` (the group-context store it tuned is
   gone, see below) and the Feishu control-plane (`FEISHU_CS_*`) mode.
 - `ALADUO_LOG_LATENCY_STAGES`; per-drain timings stay in `usage.get`.
-- `duoduo daemon logs --all`; use `--lines N`.
-- Gateway commands `/task`, `/stats` and `/config`.
+- `ALADUO_SESSION_HEARTBEAT_MS` (and `heartbeat_ms` in `duoduo daemon
+  config`), the `ALADUO_AUTH_SOURCE` alias, and the CLI user config file
+  `~/.config/aladuo/config.json`.
+
+**Removed commands — no longer accepted:** `duoduo daemon logs --all`
+exits with an error (use `--lines N`); the slash commands `/task`, `/stats`
+and `/config` are gone. Update any script that calls them.
 
 **Feishu groups with their own session read history from the imlog.**
 Every group message is appended to the group's imlog file; a mention wake
@@ -793,11 +803,14 @@ carries the waking message plus the imlog path and the unread range,
 instead of pasting the unread messages inline. Details:
 `duoduo-channel-admin` → `references/feishu-forward.md` ("The imlog").
 
-**Feishu env names that the managed launcher dropped now take effect.**
+**Feishu env names that the launcher dropped now take effect.**
 `FEISHU_GROUP_CMD_USERS`, `FEISHU_LOCALE`, `FEISHU_STREAMING_CARD` and
 `FEISHU_REACTION_NOTIFICATIONS` were not passed to the Feishu plugin when
-the launcher started it. After the upgrade and a channel restart, a value
-set in `.env` applies; review those lines before restarting.
+duoduo started it. After the upgrade and a channel restart, a value set in
+`.env`, or in a named instance's env file, applies; review those lines
+before restarting. `ALADUO_RUNTIME_DIR` and `ALADUO_HOME` are now passed
+too: with a non-default runtime directory the Feishu channel keeps its
+per-chat state under that directory, not `~/.aladuo`.
 
 **Memory forget no longer commits.** The memory lint's forget path
 (`ALADUO_EXP_MEMORY_FORGET`, `duoduo memory reclaim`) removes only stale

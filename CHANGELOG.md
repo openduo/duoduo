@@ -27,11 +27,26 @@ moves to 1.10.0.
   scheduled.** It used to run on every tick by default; there is now no
   default. Give every partition you want running an explicit
   `cooldown_ticks` under `schedule:` in its `CLAUDE.md` before upgrading.
+  After the upgrade, the daemon log names each skipped partition:
+  `[playlist] Partition "<name>" has no schedule.cooldown_ticks, so it is not scheduled`.
 - **Feishu env names that were silently dropped now take effect.**
   `FEISHU_GROUP_CMD_USERS`, `FEISHU_LOCALE`, `FEISHU_STREAMING_CARD` and
   `FEISHU_REACTION_NOTIFICATIONS` were not passed to the Feishu channel when
-  duoduo started it. A value already in `.env` applies after the channel
-  restart; review those lines first.
+  duoduo started it. A value already in `.env`, or in a named instance's env
+  file, applies after the channel restart; review those lines first.
+  `ALADUO_RUNTIME_DIR` and `ALADUO_HOME` are now passed too: with a
+  non-default runtime directory the Feishu channel keeps its per-chat state
+  under that directory, not `~/.aladuo`.
+- **For channel plugin authors.** `@openduo/protocol` 0.9.1 removes the
+  channel-binding types, `ChannelRpcMethods`, `NormalizedChannelMessage`,
+  `outboxToOutbound`, `isEmptyObjectParams`, `ReportedRuntimeMode` and the
+  outbox `fanout` field. `session.stream_end` now always carries the real
+  reason (`interrupted` or `skipped`) and is no longer downgraded for a
+  consumer that declared an older list: a plugin that only knows
+  `interrupted` must handle `skipped`.
+- **ACP channel 0.8.5** removes the `unstable_resumeSession` and
+  `unstable_setSessionConfigOption` compatibility entry points, and no
+  longer passes `ALADING_CONVERSATION_ID` / `ALADING_WORKSPACE`.
 
 ### Behaviour changes
 
@@ -52,50 +67,58 @@ moves to 1.10.0.
   reported nothing.
 - **`duoduo daemon logs` reads the launchd log** when the daemon runs under
   launchd (it used to read an empty file), showing the tail without loading
-  the whole file. `--all` is removed; use `--lines N`.
-- **A new message no longer interrupts the turn in progress.** It joins
-  the live turn or is answered when that turn ends. On Claude, a burst of
-  messages arriving while a turn is being admitted can now get the current
-  answer followed by a second one.
-- **Pi:** pi 1.9.1 and later add a "powered by model" section to pi's system
-  prompt, in both append and override prompt modes; it follows the session's
-  model.
+  the whole file. `--all` is removed and now exits with an error; use
+  `--lines N`.
+- **A new message never interrupts a turn; only `/cancel` does.** As
+  before, it joins the live turn when it can. A message that arrives while a
+  turn is still starting, or while an earlier message is being added to it,
+  used to cut that turn and get one merged answer; on every runtime it now
+  gets its own answer after the current one.
+- **Pi:** pi 1.9.1 and later add a `model` section ("You are powered by the
+  model …") to pi's system prompt; it follows the session's model.
 - **Claude Code 2.1.338–2.1.346.** The CLI binary is compiled ahead of time
-  (on Linux it may fail to start under `vm.overcommit_memory=2` or a low
-  `ulimit -d`). Upstream fixes include `setModel` being ignored for a turn
-  that was just starting and commands with a timeout over 10 minutes
-  stopping early.
+  (on Linux it may fail to start under `vm.overcommit_memory=2` or a
+  `ulimit -d` below about 7 GB). Upstream fixes include `setModel` being
+  ignored for a turn that was just starting and commands with a timeout
+  over 10 minutes stopping early.
 
 ### Removed
 
 A value left in a config file is ignored; nothing fails to parse.
 
 - `additionalDirectories` (job frontmatter, channel kind and instance
-  config, `duoduo session config`, `ManageJob`). With permissions bypassed
-  it granted no file access.
+  config, `duoduo session config`). With permissions bypassed it granted no
+  file access. A `ManageJob` call that still passes it is refused with a
+  message naming the argument.
 - The channel descriptor `stream` key.
 - `FEISHU_GROUP_CONTEXT_REMINDER` and the Feishu control-plane mode
   (`FEISHU_CS_*`).
 - `ALADUO_LOG_LATENCY_STAGES`; per-drain timings remain in `usage.get`.
-- Slash commands `/task`, `/stats` and `/config`.
+- `ALADUO_SESSION_HEARTBEAT_MS` (and `heartbeat_ms` in `duoduo daemon
+  config`), the `ALADUO_AUTH_SOURCE` alias, the CLI user config file
+  `~/.config/aladuo/config.json`, and the install-time native-binary check
+  (the daemon still checks at start).
 - Eight internal env knobs no install had tuned (their defaults are kept);
   `ALADUO_SESSION_IDLE_MS` stays.
 
+Removed commands (no longer accepted):
+
+- Slash commands `/task`, `/stats` and `/config`.
+- `duoduo daemon logs --all` (exits with an error).
+
 ### Fixes
 
-- A mailbox message claimed by one turn could be deleted by a concurrent
-  admission and then lost on `/cancel`, preempt or restart.
+- A queued message that a turn had already picked up could be deleted when
+  another message joined that turn, and was then lost on `/cancel` or a
+  restart.
 - A message arriving while an earlier one was still starting its runtime
-  discarded the earlier message on Grok and Agy and failed the newer one
-  once with "Already initialized".
+  left the earlier message unanswered (dropped on Grok and Agy, kept only as
+  context on Codex); on Codex the newer message could then fail once with
+  "Already initialized".
 - `/clear` on a Claude session left a queued turn pending and replayed it
   after the clear.
-- Codex could steer a message into a turn that had not admitted it.
 - Codex replies interrupted by a mid-answer steer repeated the abandoned
   beginning; the reply is now built from completed messages only.
-- An outbox record without `created_at` broke the pending-delivery retry at
-  boot and on every tick, so a reply whose first delivery failed was never
-  retried.
 - Sessions on hosts that do not set `ALADUO_BOOTSTRAP_DIR` ran without the
   identity layer.
 - A `Skip` with an empty reason is a valid Skip on every runtime; a refused
@@ -106,8 +129,8 @@ A value left in a config file is ignored; nothing fails to parse.
   characters.
 - pi no longer offers `ManageJob` to subconscious sessions; pi `Notify`
   honours the hop limit.
-- A Feishu card click from a card the plugin did not send no longer posts
-  "Rejected: malformed" into the chat.
+- A repeated trigger after a successful job run could rewrite the job's
+  last result as failed.
 - Archiving a job during a run no longer leaves an empty live session
   directory.
 
