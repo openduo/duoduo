@@ -149,16 +149,21 @@ bare `duoduo` interactive use works without any of them.
   of silence. The message carries the original error and suggests
   `DISABLE_ADAPTIVE=1 DISABLE_THINKING=1 DISABLE_INTERLEAVED_THINKING=1 MAX_THINKING_TOKENS=0`
   in `~/.config/duoduo/.env` as the common workaround.
-- **`duoduo session archive <session_key>`**: archives every
-  durable artifact of one session in one call
-  (session dir, ingress snapshots, outbox records, channel
-  descriptor). "Archive" literally — nothing is deleted, everything
-  moves to `var/<kind>-archive/` where the operator can `mv` it
-  back. Refuses when the target has a live actor; cancel it first
-  via `/cancel`. This is the right tool when the dashboard shows a
-  session that should no longer exist (e.g. after a channel reset)
-  or when you want a clean slate for one specific session without
-  touching the rest of the runtime. The
+- **`duoduo session archive <session_key>`** moves a session directory,
+  ingress snapshots, matching outbox records and its channel directory
+  to `var/<kind>-archive/`. If a previous archive exists, check the
+  timestamped entries before restoring. The reported session path can
+  still point to the older copy.
+  A live actor or pending input can block archival. Let queued
+  work finish or use `/cancel` for a running turn you intend to stop.
+  If the native daemon reports that a link target would change, keep
+  the original session in place. Check the session directory, its
+  `state.json` and the archive location for links that depend on a path
+  the archive would move. Keep live session links valid. If a link
+  breaks and an archive exists, housekeeping can remove sent or failed
+  outbox records and the replay log from the live store.
+  Use this command to retire a stale dashboard session after a channel
+  reset or to start fresh in one session. The
   `reset-feishu-session.sh` script in `duoduo-channel-admin` drives
   this CLI; read that script as a worked example if you need to
   batch-archive per channel.

@@ -99,12 +99,18 @@ missing. In that case, install the new package in the prefix that owns
 the current CLI, then run the restart command with the **new** CLI.
 Check `duoduo daemon status` even if the upgrade reports success.
 
-The native CLI checks the daemon again after restoring channels. If a
-previously running or managed daemon is still unavailable, the upgrade
-exits with a failure even when the package is already installed. Check
-status and logs before retrying. An intentionally stopped daemon stays
-stopped. When a session hands off an upgrade, check the worker log for
-the result.
+If the CLI says the daemon had not answered a health check yet, the
+restart was issued. The command exits with status 0 and tries any
+requested `--wake`. A slow start and an immediate crash can produce
+the same message. Check `duoduo daemon status` for the expected version,
+inspect `duoduo daemon logs` and check whether the wake succeeded.
+Avoid a second restart while startup is still in progress.
+
+For other restart outcomes, the native CLI checks health after restoring
+channels. An unavailable previously running or managed daemon makes the
+upgrade fail. If the old daemon still answers, the command can exit
+successfully with a restart warning. An intentionally stopped daemon stays
+stopped. For a detached upgrade, check the worker log for the result.
 
 If validation fails, leave the running daemon alone and restore the
 matching packages. To roll back after a switch, stop the new daemon,
@@ -133,8 +139,8 @@ not: if duoduo was installed outside npm's default global prefix (the
 DuoduoManager menubar app does exactly this), the manual command
 installs a second copy elsewhere, leaves the running binary untouched,
 restarts the old daemon, and reports success. It also fills in the
-restart reason from the version it actually resolved, and waits for
-the new daemon to pass a health check instead of assuming it booted.
+restart reason from the version it actually resolved, and checks
+whether the daemon answers after restart.
 
 From v0.7.0 on it **also upgrades the channel plugins** — installing
 each one, restarting the daemon, then bringing the channels back, in an
@@ -920,14 +926,10 @@ Fall back to first-principles diagnosis:
 
 - Daemon won't start: check `duoduo daemon logs` for the first
   stack trace.
-- Restart or upgrade reports a health-check timeout: this is not by
-  itself a failed upgrade, and the CLI cannot tell you which of the two
-  causes it was. Check the real state (`duoduo daemon status`) before
-  retrying anything. From v0.8.0 the daemon log separates them for you:
-  shutting down waits for turns that are already running, and if a turn
-  outlasts that wait the log says so and names the sessions it stopped
-  waiting for. See that line and a session was mid-turn; see no such
-  line and the daemon was simply slow to boot.
+- After a health-check timeout, check `duoduo daemon status` and
+  `duoduo daemon logs` before retrying. From v0.8.0 the log names sessions
+  that kept shutdown waiting. Also check the replacement's startup log
+  for errors. See [native daemon upgrades](#native-daemon-upgrades).
 - Channel won't start: `duoduo channel <kind> logs`.
 - Feishu-specific symptoms after upgrade: route to
   `duoduo-channel-admin` → `references/diagnose-feishu.md`.
