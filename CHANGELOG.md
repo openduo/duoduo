@@ -2,6 +2,115 @@
 
 All notable changes to this project will be documented here.
 
+## [v0.9.1] - 2026-12-14
+
+A maintenance release. It fixes several ways a message could be lost or
+answered twice, removes settings that never had an effect, moves Feishu
+group history into the same imlog file forwarded chats use, and bumps the
+bundled Claude Code and pi. **This is the last release on the TypeScript
+kernel**; the next line of releases changes the runtime underneath.
+
+Upgrading means reinstalling core (0.9.1), protocol (0.9.1) and the Feishu
+channel (0.9.1), and the ACP channel (0.8.5), then restarting the daemon and
+every channel instance. The macOS launcher package stays at 0.1.0. The
+bundled agent SDK moves to `^0.3.346` (Claude Code 2.1.346); embedded pi
+moves to 1.10.0.
+
+### Upgrade notes
+
+- **Upgrade floor: 0.8.0.** This release drops the one-shot boot migrations
+  for installs older than 0.8.0 (job session-key rename, legacy-partition
+  retirement, single-file `mailbox.md`, onboard auth storage, per-session
+  registry archive). An install older than 0.8.0 must first upgrade to
+  v0.9.0 and boot it once, then upgrade to v0.9.1.
+- **A subconscious partition without `cooldown_ticks` is no longer
+  scheduled.** It used to run on every tick by default; there is now no
+  default. Give every partition you want running an explicit
+  `cooldown_ticks` under `schedule:` in its `CLAUDE.md` before upgrading.
+- **Feishu env names that were silently dropped now take effect.**
+  `FEISHU_GROUP_CMD_USERS`, `FEISHU_LOCALE`, `FEISHU_STREAMING_CARD` and
+  `FEISHU_REACTION_NOTIFICATIONS` were not passed to the Feishu channel when
+  duoduo started it. A value already in `.env` applies after the channel
+  restart; review those lines first.
+
+### Behaviour changes
+
+- **Feishu groups with their own session read history from the imlog.**
+  Every message of the group, mentioned or not, is appended in arrival order
+  to the group's imlog file, as in forwarded chats. A mention wake carries
+  the waking message plus the imlog path and the range of unread messages,
+  instead of pasting the unread messages into the turn. A file sent just
+  before a mention is no longer lost. Card messages are never treated as
+  commands, in groups or DMs.
+- **Memory forget no longer commits.** The memory lint's forget path
+  (`ALADUO_EXP_MEMORY_FORGET`, `duoduo memory reclaim`) removes only stale
+  node files git already tracks and leaves the commit to the
+  `memory-committer` partition. A removed node is recoverable from git
+  history at its last committed version; a stale node git does not track
+  yet stays on disk until it is committed. Before, the forget path deleted
+  and staged files but its own commit failed on the usual layout, so it
+  reported nothing.
+- **`duoduo daemon logs` reads the launchd log** when the daemon runs under
+  launchd (it used to read an empty file), showing the tail without loading
+  the whole file. `--all` is removed; use `--lines N`.
+- **A new message no longer interrupts the turn in progress.** It joins
+  the live turn or is answered when that turn ends. On Claude, a burst of
+  messages arriving while a turn is being admitted can now get the current
+  answer followed by a second one.
+- **Pi:** pi 1.9.1 and later add a "powered by model" section to pi's system
+  prompt, in both append and override prompt modes; it follows the session's
+  model.
+- **Claude Code 2.1.338–2.1.346.** The CLI binary is compiled ahead of time
+  (on Linux it may fail to start under `vm.overcommit_memory=2` or a low
+  `ulimit -d`). Upstream fixes include `setModel` being ignored for a turn
+  that was just starting and commands with a timeout over 10 minutes
+  stopping early.
+
+### Removed
+
+A value left in a config file is ignored; nothing fails to parse.
+
+- `additionalDirectories` (job frontmatter, channel kind and instance
+  config, `duoduo session config`, `ManageJob`). With permissions bypassed
+  it granted no file access.
+- The channel descriptor `stream` key.
+- `FEISHU_GROUP_CONTEXT_REMINDER` and the Feishu control-plane mode
+  (`FEISHU_CS_*`).
+- `ALADUO_LOG_LATENCY_STAGES`; per-drain timings remain in `usage.get`.
+- Slash commands `/task`, `/stats` and `/config`.
+- Eight internal env knobs no install had tuned (their defaults are kept);
+  `ALADUO_SESSION_IDLE_MS` stays.
+
+### Fixes
+
+- A mailbox message claimed by one turn could be deleted by a concurrent
+  admission and then lost on `/cancel`, preempt or restart.
+- A message arriving while an earlier one was still starting its runtime
+  discarded the earlier message on Grok and Agy and failed the newer one
+  once with "Already initialized".
+- `/clear` on a Claude session left a queued turn pending and replayed it
+  after the clear.
+- Codex could steer a message into a turn that had not admitted it.
+- Codex replies interrupted by a mid-answer steer repeated the abandoned
+  beginning; the reply is now built from completed messages only.
+- An outbox record without `created_at` broke the pending-delivery retry at
+  boot and on every tick, so a reply whose first delivery failed was never
+  retried.
+- Sessions on hosts that do not set `ALADUO_BOOTSTRAP_DIR` ran without the
+  identity layer.
+- A `Skip` with an empty reason is a valid Skip on every runtime; a refused
+  Skip no longer drops the answer on pi or delays a message on Grok and Agy.
+- A codex probe that timed out was reported as "not installed".
+- Codex tool calls keep typed arguments: `ManageJob` no longer drops
+  `stateless: true` or splits a string `allowedTools` into single
+  characters.
+- pi no longer offers `ManageJob` to subconscious sessions; pi `Notify`
+  honours the hop limit.
+- A Feishu card click from a card the plugin did not send no longer posts
+  "Rejected: malformed" into the chat.
+- Archiving a job during a run no longer leaves an empty live session
+  directory.
+
 ## [v0.9.0] - 2026-12-06
 
 Google Antigravity CLI (`agy`) joins duoduo as a peer runtime over ACP, and
