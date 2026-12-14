@@ -159,9 +159,15 @@ bare `duoduo` interactive use works without any of them.
   If the native daemon reports that a link target would change, keep
   the original session in place. Check the session directory, its
   `state.json` and the archive location for links that depend on a path
-  the archive would move. Keep live session links valid. If a link
-  breaks and an archive exists, housekeeping can remove sent or failed
-  outbox records and the replay log from the live store.
+  the archive would move.
+  Native housekeeping runs on the regular cadence, first after a full
+  interval (37 minutes by default). It keeps the live outbox records and
+  replay log while a session link or the sessions directory link is broken.
+  To keep the session, restore the target and leave the link in place.
+  If the live name is gone and an archive exists, the next sweep can
+  delete sent and failed records and the replay log. Older TypeScript
+  daemons can do this even while a broken link remains. Both keep
+  pending replies.
   Use this command to retire a stale dashboard session after a channel
   reset or to start fresh in one session. The
   `reset-feishu-session.sh` script in `duoduo-channel-admin` drives
