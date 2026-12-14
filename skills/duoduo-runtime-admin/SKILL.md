@@ -64,6 +64,24 @@ duoduo daemon restart -r "changed <setting>"
 
 unless the user explicitly asked for an edit only.
 
+## First native startup
+
+Before the first switch, record the active runtime directory from
+`duoduo daemon config`. On a host using Pi, check `pi --version` on the
+daemon's PATH. Follow the [native upgrade checks](../duoduo-admin/references/upgrade-playbook.md#native-daemon-upgrades)
+before replacing a running service.
+
+1. Stop the old TypeScript daemon cleanly. Confirm that no process owns
+   that runtime and that no supervisor can start another writer during
+   cleanup. A failed health check alone cannot establish this.
+2. If the old daemon died abruptly, inspect `run/locks/daemon-writer.json`
+   and `run/daemon.sock` under that runtime. Remove only confirmed leftovers
+   of the stopped TypeScript daemon by hand. If ownership is unclear, leave
+   both paths alone. This procedure does not cover custom sockets.
+3. Start the new daemon once. Check `duoduo daemon status` for health and
+   the expected version. If startup is slow, inspect `duoduo daemon logs`
+   before attempting another restart.
+
 ## Runtime Selection
 
 Be precise:

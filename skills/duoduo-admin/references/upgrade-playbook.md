@@ -87,12 +87,24 @@ Before upgrading to a native distribution, check the [supported platforms](host-
 On macOS, proceed only on Apple Silicon with arm64 Node. Skip the native
 upgrade on Intel Macs or when Node runs as x64 under Rosetta.
 
+For the first switch from TypeScript, record the runtime directory and
+follow the [first native startup checks](../../duoduo-runtime-admin/SKILL.md#first-native-startup).
+An abrupt stop can leave a writer record or local socket behind. Never
+remove either while the owner or a pending supervisor restart is uncertain.
+
 Keep optional dependencies enabled. A native distribution installs the
 matching kernel with the CLI. If lifecycle scripts are disabled, an older
 CLI such as v0.9.0 can stop a working daemon even when the kernel is
 missing. In that case, install the new package in the prefix that owns
 the current CLI, then run the restart command with the **new** CLI.
 Check `duoduo daemon status` even if the upgrade reports success.
+
+The native CLI checks the daemon again after restoring channels. If a
+previously running or managed daemon is still unavailable, the upgrade
+exits with a failure even when the package is already installed. Check
+status and logs before retrying. An intentionally stopped daemon stays
+stopped. When a session hands off an upgrade, check the worker log for
+the result.
 
 If validation fails, leave the running daemon alone and restore the
 matching packages. To roll back after a switch, stop the new daemon,
