@@ -146,7 +146,9 @@ duoduo channel feishu send --instance <name> --chat <your chat_id> --reply-to <o
   the names that would work. It works with `--text` only.
 - A turn woken by another bot shows no progress card and no streaming card,
   only the typing reaction.
-- Nothing is recorded: your own chat has no imlog.
+- Your sends are not recorded: in your own chat, what the bot sends with `send`
+  is not written to the chat's imlog (a group with its own session has one;
+  a DM has none).
 
 ## Ask someone in a chat (for a session)
 
@@ -280,7 +282,7 @@ duoduo channel feishu ask     [--instance <name>] --chat <chat_id> [--reply-to <
 ### The imlog
 
 One file per forwarded chat and instance, at the path every notification
-names. One JSON line per message, oldest first: `id`, `ts`, `sender`,
+names. A group with its own session has one as well (see below). One JSON line per message, oldest first: `id`, `ts`, `sender`,
 `sender_open_id`, `text`, `attachments`, `addressed`, `own`. Lines marked
 `own: true` are what the bot sent with `send` or `ask`; a `send` line's
 `reply_to` names the id it answered. The notification also gives the unread
@@ -290,6 +292,19 @@ The imlog belongs to the chat, not to the target session: after a forward is
 moved, the new target sees the whole history and can answer earlier ids. The
 same group forwarded on two instances has two imlogs with two id sequences.
 The file grows with the chat.
+
+**A group with its own session (0.9.1+).** Every message of the group is
+appended to the group's imlog in arrival order, whether or not it mentions
+the bot; the file is never rotated. When a mention wakes the session, the
+turn carries the waking message itself, preceded by a short channel block
+naming the imlog path and the unread range: the messages that arrived since
+the previous message that woke the session (on the first wake, everything
+before this message). The unread messages are not pasted into the turn; read
+them from the imlog as far as the message needs. A group with
+`require_mention` off gets no block, but its imlog is still written. The
+bot's own replies are not imlog rows. Earlier releases kept a separate
+group-context store and pasted the unread messages inline; leftover files of
+that store stay on disk untouched.
 
 ### Who may do what
 

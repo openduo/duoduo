@@ -74,9 +74,23 @@ What it does:
 - **Islands** (board-unreachable clusters): receive an intuition-weaver
   inbox note summarizing the cluster.
 - **Stale orphans** (board-unreachable, age ≥ 48h, zero inbound links):
-  deleted via `git rm`. Git-recoverable from the kernel git history.
+  the node file is removed from disk, but only when git already tracks it.
+  A stale node git does not track yet stays on disk and is not reported;
+  it is removed on a later run, once memory-committer has committed it.
+  Outside a git repository nothing is removed.
 
-`--dry-run` reports what would happen without deleting anything.
+`reclaim` makes no commit. The removal shows up as an ordinary deleted file
+in the kernel repo, and the `memory-committer` partition commits it on its
+next run, together with the rest of the memory changes.
+
+Recovery: a removed node comes back from git history at its last committed
+version, e.g. `git checkout <commit>^ -- memory/<path>` with the commit
+that recorded the deletion, or `git checkout HEAD -- memory/<path>` before
+memory-committer has committed it. Edits made to the node after its last
+commit are not in history.
+
+`--dry-run` reports what would happen without deleting anything. Its list
+of stale nodes includes untracked ones that a real run keeps.
 
 `reclaim` is **never** triggered automatically by `check`. It is always
 a manual operator decision.
@@ -87,7 +101,7 @@ a manual operator decision.
 | --- | --- | --- | --- |
 | A | `check` (auto + manual) | `.pending` inbox signals | Yes — delete the file |
 | B | `check` (summary only) | Nothing posted | N/A |
-| C | `reclaim` (manual only) | `git rm` stale nodes | Yes — `git revert` |
+| C | `reclaim` (manual only) | Removes git-tracked stale node files; memory-committer commits the removal | Yes — check out the last committed version from git history |
 
 ## Environment Flags
 

@@ -143,7 +143,9 @@ Once the user has approved:
    0.8.0+ and applies on the Claude runtime only) — while the prompt body
    and the `contract:` block are code-owned and must follow upstream. A blind wholesale `cp` of a
    partition `CLAUDE.md` silently reverts the user's cooldown tuning to
-   the upstream baseline.
+   the upstream baseline. From v0.9.1 a partition whose `schedule:` has no
+   `cooldown_ticks` is not scheduled at all (there is no default), so a
+   merge must never drop that key.
 
    So for each partition `CLAUDE.md` that exists on BOTH sides: take the
    upstream file, but if the local file's `schedule:` values differ from

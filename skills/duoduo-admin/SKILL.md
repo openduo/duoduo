@@ -131,8 +131,7 @@ bare `duoduo` interactive use works without any of them.
   and exits (never drops into the chat REPL). This is the correct
   entrypoint for any automation or agent call. In non-TTY contexts
   it reads its answers from env vars (at minimum
-  `ALADUO_RUNTIME_MODE`, `ALADUO_CLAUDE_AUTH_SOURCE`) instead of
-  prompting. If those are missing, it exits with code 2 and prints
+  `ALADUO_CLAUDE_AUTH_SOURCE`) instead of prompting. If those are missing, it exits with code 2 and prints
   the full env-var recipe on stderr — forward that recipe to the
   caller rather than guessing.
 - **`DUODUO_NODE_BIN` env**: when set, the `duoduo` bash wrapper

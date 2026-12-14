@@ -33,13 +33,11 @@ Resolve `kernel_dir` and `runtime_dir` with `duoduo daemon config`.
 - `prompt_mode`
 - `time_gap_minutes`
 - `runtime`
-- `stream`
 - `allowedTools` — SDK permission auto-approve list; does NOT add tools to
   the model's surface
 - `disallowedTools` — blocks MCP tools (`mcp__server` / `mcp__server__Tool`
   entries); built-in tool names here are no-ops (the daemon warns and
   ignores them)
-- `additionalDirectories`
 - `claude.tools` (nested) — extra built-in tools added onto the
   core allowlist; see below
 

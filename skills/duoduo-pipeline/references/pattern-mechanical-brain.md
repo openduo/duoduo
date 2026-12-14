@@ -89,7 +89,7 @@ never falls back to a scratch workspace.
 
 A job file's frontmatter is that job's **instance** layer, and it can
 carry the same SDK configuration block a channel instance descriptor
-can. All five keys are optional; a job that sets none behaves exactly as
+can. Every key is optional; a job that sets none behaves exactly as
 before.
 
 ```yaml
@@ -101,8 +101,6 @@ prompt_mode: override        # claude, grok, and pi — refused on codex and agy
 allowedTools:                # auto-approve, does NOT widen the surface
   - "Bash"
 disallowedTools: []
-additionalDirectories:
-  - "../shared-state"
 claude:
   tools: ["WebFetch"]        # additive to the built-in core; codex ignores it
 ---

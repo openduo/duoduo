@@ -17,12 +17,13 @@ duoduo daemon status
 duoduo daemon config
 duoduo daemon logs          # tails the last N lines by default
 duoduo daemon logs --lines 500   # show more
-duoduo daemon logs --all         # full log (can be large)
 ```
 
 `duoduo daemon logs` shows the **tail** by default (like `tail` / `docker
-logs`), so it stays readable when run via Bash; pass `--lines N` for more or
-`--all` for the whole file.
+logs`), so it stays readable when run via Bash; pass `--lines N` for more.
+There is no `--all` (removed in 0.9.1). Under launchd it reads the daemon's
+launchd stderr log, which is never rotated; read a larger window with
+`--lines` rather than opening the whole file.
 
 To check whether the installed CLI is behind npm:
 
@@ -60,13 +61,9 @@ binary or env from your shell.
   the result summary). Read them with `duoduo spine cat` / `duoduo spine show`,
   which also folds each call and its result into one entry. Turn the flag on only
   to see `ephemeral` tool calls, which are the one shape the Spine skips.
-- `ALADUO_LOG_LATENCY_STAGES`: off by default. Turns on eight `[telemetry]` stage
-  lines tracing one message across components: `ingress_received`,
-  `mailbox_enqueued`, `drain_started`, `sdk_start`, `sdk_first_token`, `sdk_end`,
-  `outbox_written`, `delivered`. Nothing persists these — the log is their only
-  sink — so turn it on for a measurement window and off again. Per-drain timings
-  are persisted separately and read with the `usage.get` RPC (`perf` block); they
-  cover the inside of a drain rather than these cross-component hops.
+- Per-drain timings are persisted in the usage ledger and read with the
+  `usage.get` RPC (`perf` block). The `ALADUO_LOG_LATENCY_STAGES` stage log
+  lines were removed in 0.9.1; a leftover value has no effect.
 - `ALADUO_CADENCE_INTERVAL_MS`
 - `ALADUO_NOTIFY_UNCONSUMED_HOURS` (0.8.2+): default `1`, `0` disables. A
   `Notify` / `duoduo session notify` into a channel session nobody has taken
@@ -145,10 +142,13 @@ These gate not-yet-default capabilities. All default OFF; set them in
   measure + orphan/island notify) as a pre-step on every cadence tick. It only
   ever writes slug-named `.pending` notes into partition inboxes — reversible,
   no data loss.
-- `ALADUO_EXP_MEMORY_FORGET`: **destructive.** Lets the lint `git rm` memory
-  nodes that are board-unreachable, ≥48h old, and have zero inbound links.
-  Git-recoverable (memory is a subdir of the kernel git repo), but it deletes
-  files. Depends on `ALADUO_EXP_MEMORY_CHECK` also being on.
+- `ALADUO_EXP_MEMORY_FORGET`: **destructive.** Lets the lint remove memory
+  node files that are board-unreachable, ≥48h old, and have zero inbound
+  links — only those git already tracks; an untracked one stays on disk until
+  committed. The lint makes no commit: the `memory-committer` partition
+  commits the removal. A removed node is recoverable from the kernel git
+  history at its last committed version (memory is a subdir of the kernel
+  git repo). Depends on `ALADUO_EXP_MEMORY_CHECK` also being on.
 
 The `duoduo memory` CLI subcommand gives operators and subconscious
 partitions direct access to the same lint primitives: `check` posts

@@ -90,10 +90,8 @@ Editable keys by hand:
   meant for plugins such as tether whose sessions run no model; do not set it
   on an ordinary chat channel — no model runs, and the plugin may send the
   incoming messages back instead of a reply
-- `stream`
 - `allowedTools` (permission auto-approve — does not extend the tool surface)
 - `disallowedTools` (MCP tools only)
-- `additionalDirectories`
 - `claude.tools` (extra built-in tools unioned onto the fixed
   allowlist core; the built-in surface is allowlist-based)
 
