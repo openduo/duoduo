@@ -66,8 +66,8 @@ Running from a terminal, over SSH, or from DuoduoManager? None of this applies
 
 ## One-line summary
 
-For a native distribution, check the [platform dependency](#native-daemon-upgrades)
-before restarting. The standard upgrade uses two commands.
+For a native distribution, check [platform compatibility](#native-daemon-upgrades)
+before installing. The standard upgrade uses two commands.
 
 ```bash
 npm install -g @openduo/duoduo@latest
@@ -82,6 +82,10 @@ the upgraded daemon — the bot accepts messages and answers none. See
 reading for this upgrade, not a footnote.
 
 ### Native daemon upgrades
+
+Before upgrading to a native distribution, check the [supported platforms](host-mode-map.md#optional-native-daemon).
+On macOS, proceed only on Apple Silicon with arm64 Node. Skip the native
+upgrade on Intel Macs or when Node runs as x64 under Rosetta.
 
 Keep optional dependencies enabled. A native distribution installs the
 matching kernel with the CLI. If lifecycle scripts are disabled, an older

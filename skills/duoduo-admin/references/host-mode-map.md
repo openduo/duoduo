@@ -61,6 +61,11 @@ instead of assuming `~/aladuo` or `~/.aladuo`.
 
 ## Optional native daemon
 
+The native package supports Linux on arm64 and x64 with glibc or musl.
+On macOS it requires Apple Silicon with arm64 Node. Intel Macs and x64
+Node running under Rosetta are unsupported. These restrictions apply
+only to the native package.
+
 Install `@openduo/duoduo` as usual. A distribution that ships the native
 daemon uses an exact-version dependency for the host OS, CPU and Linux
 libc. Keep optional dependencies enabled. The Node CLI finds the executable
