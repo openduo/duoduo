@@ -134,6 +134,9 @@ bare `duoduo` interactive use works without any of them.
   `ALADUO_CLAUDE_AUTH_SOURCE`) instead of prompting. If those are missing, it exits with code 2 and prints
   the full env-var recipe on stderr — forward that recipe to the
   caller rather than guessing.
+  On native builds, interactive setup warns if Claude Code is unavailable.
+  The wizard can finish. Check `CLAUDE_CODE_EXECUTABLE` or restore the
+  optional Claude platform package before using Claude sessions.
 - **`DUODUO_NODE_BIN` env**: when set, the `duoduo` bash wrapper
   uses that absolute path instead of resolving `node` via PATH.
   Use this when a caller environment resets PATH (`bash -lc` in

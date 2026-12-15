@@ -115,6 +115,10 @@ error does not trigger a second attempt with another executable. Let the
 owner sign in through Claude Code or use their configured API provider.
 Never ask for a token in chat.
 
+Interactive setup warns when it cannot find the program, even with an API
+endpoint already configured. You can finish setup. A Claude session still
+needs the executable. Changing credentials cannot repair a missing program.
+
 If no program resolves, repair the selection or restore the optional
 dependency and resend the refused message. The daemon keeps the conversation
 and does not execute the refused message later. Project MCP servers in
