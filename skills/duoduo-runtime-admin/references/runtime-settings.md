@@ -94,10 +94,31 @@ binary or env from your shell.
   never a silent Claude run. See [pi-runtime.md](pi-runtime.md).
 - `ALADUO_CODEX_SANDBOX` (codex is auto-detected from v0.5; there is
   no enable flag. See [codex-runtime.md](codex-runtime.md).)
-- `CLAUDE_CODE_EXECUTABLE`: explicit Claude Code runtime override for
-  the daemon. Use this when the SDK optional native binary did not install
-  but a compatible local `claude` executable is available. Prefer an absolute
-  path. After editing it, restart the daemon.
+- `CLAUDE_CODE_EXECUTABLE` selects the Claude Code executable. Prefer an
+  absolute path. Restart the daemon after editing this value. A broken
+  override stops selection, even when another copy is installed.
+
+### Claude Code on native daemon builds
+
+The local sign-in check and new Claude processes use the Claude Code
+binary supplied by the native kernel's optional platform dependency.
+A global installation or a copy in `~/.local/bin` does not change this
+selection. A compatible patch update can change the packaged binary.
+
+To use another installation, set `CLAUDE_CODE_EXECUTABLE`. A bare
+command name uses the service's PATH. If the override is invalid,
+correct it or remove it to restore the packaged default.
+
+The daemon can have a different PATH from an interactive shell. Choosing
+a program does not verify its login or CLI compatibility. An authentication
+error does not trigger a second attempt with another executable. Let the
+owner sign in through Claude Code or use their configured API provider.
+Never ask for a token in chat.
+
+If no program resolves, repair the selection or restore the optional
+dependency and resend the refused message. The daemon keeps the conversation
+and does not execute the refused message later. Project MCP servers in
+`.mcp.json` follow Claude Code's own settings and trust rules.
 
 ### Transport keys (v0.7.0 and later)
 

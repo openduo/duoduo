@@ -19,6 +19,7 @@ Contents:
 - [Changes landing in v0.8.9](#changes-landing-in-v089)
 - [Changes landing in v0.8.10](#changes-landing-in-v0810)
 - [Changes landing in v0.9.1](#changes-landing-in-v091)
+- [Claude Code on native daemon builds](#claude-code-on-native-daemon-builds)
 - [Stdio output behavior in v0.5.3](#stdio-output-behavior-in-v053)
 - [Subconscious prompts are NOT auto-upgraded](#subconscious-prompts-are-not-auto-upgraded)
 - [Step 2.5 — Refresh these skills (they do NOT come with the upgrade)](#step-25--refresh-these-skills-they-do-not-come-with-the-upgrade)
@@ -817,6 +818,28 @@ per-chat state under that directory, not `~/.aladuo`.
 node files git already tracks and leaves the commit to the
 `memory-committer` partition. Recovery: `duoduo-runtime-admin` →
 `references/memory-cli.md`.
+
+## Claude Code on native daemon builds
+
+The native kernel uses its matching Claude platform dependency by
+default. A separate Claude Code installation only takes precedence
+when selected with `CLAUDE_CODE_EXECUTABLE`. A broken override stops
+selection. Keep the existing authentication and session binding.
+No `/clear` is needed.
+
+For a global npm installation, `duoduo upgrade <installed-version>`
+requests the same duoduo version and lets npm resolve a newer compatible
+Claude patch. Substitute the exact installed version to keep the core
+and kernel unchanged. The unqualified `duoduo upgrade` follows the
+default tag and can also upgrade duoduo. A running Claude process keeps
+its current executable until it exits. An explicit override continues
+to select that installation.
+
+If the daemon cannot find Claude Code, check the override, the service
+environment and the optional platform package. After correcting the
+installation, resend any message marked as unexecuted. An unstarted
+one-time job stays scheduled. See the Claude Code entry in
+[runtime settings](../../duoduo-runtime-admin/references/runtime-settings.md).
 
 ## Stdio output behavior in v0.5.3
 
