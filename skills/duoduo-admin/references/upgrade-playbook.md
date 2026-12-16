@@ -470,7 +470,7 @@ forgot to reinstall a channel", and it repeats until fixed.
 
 Two more consequences worth stating before someone trips on them:
 
-- **`ALADUO_DAEMON_HOST` changed meaning.** It no longer moves the main
+- **`ALADUO_DAEMON_HOST` on v0.7 through v0.9.** It no longer moves the main
   port. The read-only port is pinned to loopback regardless. The
   variable now selects the bind address of the optional remote
   listener, which refuses to start unless `ALADUO_REMOTE_PORT` and a
@@ -735,7 +735,7 @@ The daemon refuses every share start while another tailcat version is on
 its PATH. Install route and the owner / public link kinds:
 `duoduo-runtime-admin` → "Remote Dashboard".
 
-**A rotated remote token takes effect at the next restart.** The daemon now
+**On v0.8.10 through v0.9 a rotated remote token takes effect at restart.** The daemon now
 reads `ALADUO_DAEMON_TOKEN` from `~/.config/duoduo/.env` even when its
 launchd entry carries an older copy. On a host that ran
 `duoduo daemon token new` earlier, the restart in this upgrade can turn
@@ -818,6 +818,18 @@ per-chat state under that directory, not `~/.aladuo`.
 node files git already tracks and leaves the commit to the
 `memory-committer` partition. Recovery: `duoduo-runtime-admin` →
 `references/memory-cli.md`.
+
+## Local management on native daemon builds (0.10 onward)
+
+Check whether any clients manage this host through its optional TCP
+listener before upgrading. They will lose that connection at restart.
+Use the local CLI on the daemon host. Local channel connections and
+dashboard sharing continue to work.
+
+The native daemon warns about `ALADUO_DAEMON_HOST` and `ALADUO_REMOTE_PORT`,
+ignores both and starts locally. It leaves the settings file untouched.
+The CLI no longer creates daemon tokens. Keep existing client credentials
+if this machine also connects to a pre-0.10 daemon.
 
 ## Claude Code on native daemon builds
 

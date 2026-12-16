@@ -136,22 +136,20 @@ default.
 - `ALADUO_DAEMON_SOCKET`: absolute path override for the socket. Rarely
   needed. Note the OS caps a socket path at ~100 characters, and the
   daemon refuses to start rather than truncate.
-- `ALADUO_DAEMON_HOST` + `ALADUO_REMOTE_PORT` + `ALADUO_DAEMON_TOKEN`:
-  the **opt-in remote listener**, which carries the full interface and
-  requires the token on every request. All three must be present or it
-  does not start; the remote port must differ from the read-only port.
-  Generate the token with `duoduo daemon token new` — it prints once to
-  stdout and is stored with owner-only permissions. To rotate it, run
-  `duoduo daemon token new --force`, then `duoduo daemon restart -r
-  "<why>"`; from v0.8.10 the restart always takes the `.env` value, and
-  the old token stops working. **Before v0.7.0
-  `ALADUO_DAEMON_HOST` chose where the main port bound, and a
-  non-loopback value published an unauthenticated interface. That
-  configuration now fails closed.**
-- Remote *clients* set `ALADUO_DAEMON_URL` to the remote listener's
-  address plus their own `ALADUO_DAEMON_TOKEN`.
+- Native daemon builds (0.10 onward) accept management calls on the
+  local socket only. They ignore `ALADUO_DAEMON_HOST` and `ALADUO_REMOTE_PORT`
+  and warn once at startup if either has a value. Remove obsolete server
+  settings from the host configuration to silence the warning. The CLI
+  no longer offers `duoduo daemon token new`.
+- A client connecting to a pre-0.10 remote daemon can still use
+  `ALADUO_DAEMON_URL` and `ALADUO_DAEMON_TOKEN`. The CLI also recognizes
+  `ALADUO_WS_URL`. Keep those client settings if still in use.
+- On v0.7 through v0.9 only, the optional management listener required
+  a host, a distinct remote port and a token. Use the matching older CLI
+  for token management on those hosts.
 
-All of these need a daemon restart to take effect.
+Restart the daemon for changes to the active server settings. Dashboard
+sharing has its own controls and remains available.
 
 ## Experimental Flags (default OFF — opt in per host)
 

@@ -15,9 +15,8 @@ client, approves with the passkey and pastes one prompt.
 Follow these throughout. Each rule carries its reason.
 
 1. **Publish only the tether channel.** Whatever makes this host reachable exposes the channel's
-   address and nothing else: never the daemon's own ports, never its remote listener
-   (`ALADUO_REMOTE_PORT`). Reason: a connected assistant's token opens the tether channel only;
-   any other open port is an unguarded door.
+   address alone. Keep the daemon's own ports private, including any pre-0.10 remote listener.
+   A connected assistant's token authorizes the tether channel only.
 2. **Never change something that already exists to make room**: another service's serve route, an
    existing tunnel or Worker, a Tailscale node's settings, a firewall, the tailnet policy. Adding is
    allowed; moving, replacing or deleting is not. If the only way needs a change, stop and give the

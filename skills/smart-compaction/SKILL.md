@@ -81,6 +81,9 @@ carries a `<smart-compact-notice>` block:
   measured floor (a fire there can never get under the threshold — a pure
   no-gain loop), so retuning is what re-arms auto-compaction.
 - **transcript line** — the full pre-compact transcript path on disk.
+  On native Claude builds the daemon records this path when compaction
+  succeeds. A text-only conversation also qualifies. If the prompt has no
+  path, use the memory and dossier references.
   Compaction summarizes your context but deletes nothing: for lost RECENT
   detail, spawn a cheap subagent (haiku/sonnet) to search that file — do not
   read it whole into your freshly-slimmed context. memory/dossiers lag hours

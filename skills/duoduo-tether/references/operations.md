@@ -70,8 +70,8 @@ invalid one.
 If an assistant or its machine may be compromised: revoke every connected assistant
 `duoduo channel tether list` shows, including ones you do not recognise, and check what the sessions
 it mailed did. Have the owner rotate every secret (an API key, a password) that ever appeared in
-a message or reply: an assistant reads those in full (`mail.md`, Mail). If any session acted on its requests and the host runs the daemon's
-remote listener, also run `duoduo daemon token new --force >/dev/null` and
+a message or reply: an assistant reads those in full (`mail.md`, Mail). On pre-0.10 hosts only, if a session acted on its requests
+and the optional remote listener is active, use the matching legacy CLI to run `duoduo daemon token new --force >/dev/null` and
 `duoduo daemon restart -r 'rotate the remote token after a connected-assistant compromise'`.
 
 ## What is measured
