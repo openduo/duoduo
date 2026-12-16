@@ -51,7 +51,7 @@ Walk through a concrete end-to-end example. Format:
 If you have inspected the minified bundle and have a hypothesis about where the change belongs,
 describe it here. Useful formats:
 - Component name: "the session-manager actor lifecycle"
-- RPC method: "a new `job.pause` method alongside the existing `job.create`"
+- RPC method: "a new `job.pause` method alongside the existing `job.interrupt`"
 - Configuration surface: "a new frontmatter field in the partition CLAUDE.md"
 - Data flow change: "outbox events should carry X before being picked up by the gateway egress path"
 
