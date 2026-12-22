@@ -4,7 +4,7 @@ Contents:
 
 - [Prerequisites](#prerequisites)
 - [Host-Mode Availability](#host-mode-availability)
-- [Configuring a provider (the pi CLI ships inside duoduo)](#configuring-a-provider-the-pi-cli-ships-inside-duoduo)
+- [Configuring a provider](#configuring-a-provider)
 - [Runtime Selection](#runtime-selection)
 - [`/model` and `/effort` on pi](#model-and-effort-on-pi)
 - [Applying a change to `~/.pi/agent`](#applying-a-change-to-piagent)
@@ -17,43 +17,36 @@ Use this reference before enabling or explaining Pi support.
 
 ## Prerequisites
 
-Pi ships **inside** duoduo — the pi coding-agent SDK is pinned as a
-dependency. There is nothing to install and no availability probe: the
-daemon always reports pi as available. That is availability, not
-readiness — a provider credential is still needed, and getting one in
-place is its own section below. What a pi session DOES need:
+Duoduo runs the user's `pi` executable on the daemon's PATH. The CLI
+loads a duoduo extension and supplies its own Pi APIs. The user controls
+the Pi version. Duoduo does not update it or provide a backup copy.
 
-- **A model pointer.** Pi has no runtime default model inside duoduo: a
-  pi session without one fails with an actionable message instead of
-  silently running on something else. Canonical form is
-  `provider/modelId` (e.g. `deepseek/deepseek-flash`). Three sources: a
-  stored `/model`, job frontmatter `model:`, partition frontmatter
-  `model:`. A stored `/model` wins over job frontmatter — on a job too,
-  where both can exist.
-- **The host user's pi agent dir** (`~/.pi/agent`): `models.json`,
-  `auth.json`, settings, extensions, and skills are reused as-is —
-  including providers registered by the user's own extensions. Duoduo
-  never writes into it; per-session model-store writes are diverted
-  into duoduo's own runtime state.
+Check the following before selecting Pi.
 
-A fresh host has neither — an untouched `~/.pi/agent` means pi is
-available and configured with nothing, so every pi session refuses. See
-"Configuring a provider" below; it does not require installing pi.
-
-Useful check: if the bundled pi CLI answers in a terminal project dir
-with the model the user expects, duoduo can use the same providers and
-credentials — it reads the same files.
+- **CLI availability.** Run `pi --version` as the daemon's user with
+  the daemon's PATH. A terminal may have a different PATH.
+- **Model selection.** Choose `provider/modelId` with `/model` or supply
+  a model through the relevant runtime, channel, job or partition
+  settings. A saved choice takes precedence over job frontmatter. A
+  Pi session with no model refuses the turn.
+- **Pi profile.** Duoduo uses the account's providers and credentials,
+  including providers registered by extensions. The applicable resource
+  settings determine which extensions and skills load. Session history
+  and the model cache live under duoduo's runtime directory. Duoduo
+  loads its extension for the current process only.
 
 ## Host-Mode Availability
 
-There is no `ALADUO_PI_ENABLED` env var and no auto-detection step —
-pi is embedded, so it appears as an available runtime on every host.
-"Available" is not "configured": the failure surface is per-session,
-at message time, with the fix named in the reply (most commonly a
-missing model pointer).
+The daemon lists Pi on setup cards and in ManageJob when
+`pi --version` succeeds at startup. If the command is missing or fails,
+Pi is omitted. An existing Pi session stays bound to Pi. A failed
+availability check is retried on the next message. Restarting the daemon
+refreshes the list of choices.
 
-Do **not** set `PI_CODING_AGENT_DIR` in production — it is a test seam;
-production daemons must land on the real `~/.pi/agent`.
+The version check does not verify extension compatibility or provider
+access. Check the selected model and the user's Pi profile separately.
+A daemon normally reads the owner's `~/.pi/agent`. Check for an explicit
+`PI_CODING_AGENT_DIR` if the profiles differ.
 
 Duoduo has no config key that hands pi a provider credential: channel
 descriptors and model profiles do not reach it, so putting a pi key
@@ -61,28 +54,19 @@ there does nothing. The two carriers that work are pi's own
 `auth.json` / `models.json` and the daemon's environment — see
 "Configuring a provider" below.
 
-## Configuring a provider (the pi CLI ships inside duoduo)
+## Configuring a provider
 
-"The user has not installed pi" is almost always a false premise, and it is
-the reason this section exists: duoduo pins the pi package, and that package
-ships a full CLI. It is there on every host that has duoduo:
+Check the executable under the account that runs the daemon.
 
 ```bash
-PI="$(npm root -g)/@openduo/duoduo/node_modules/.bin/pi"
-"$PI" --help
+command -v pi
+pi --version
+pi --help
 ```
 
-Prefer this copy over a separately installed `pi` even when one is on PATH:
-it is by construction the version duoduo runs, and extension compatibility is
-judged against that version (see Caveats). A globally installed `pi` can drift
-away from it after either side is upgraded.
-
-**Configuring pi IS configuring duoduo's pi.** Both read the same two files —
-duoduo passes `<agent-dir>/auth.json` and `<agent-dir>/models.json` explicitly,
-where the agent dir is `PI_CODING_AGENT_DIR` or `~/.pi/agent`. Duoduo never
-writes them. So the answer to "how do I configure a provider" is always "the
-way pi documents it", and the only duoduo-specific parts are whose home
-directory the daemon runs as, and the env-var caveat below.
+Use that CLI to configure the provider. Both Pi and duoduo use the
+profile's `auth.json` and `models.json`. Keep credentials in the
+owner's terminal. Environment variables must reach the daemon process.
 
 ### Credential resolution order
 
@@ -96,7 +80,7 @@ consulted when the earlier ones are absent:
 
 ### Path A — `/login` (a human at a terminal)
 
-Start the bundled CLI interactively and run `/login`. This is the only path
+Start `pi` interactively and run `/login`. This is the only path
 that gets **subscription OAuth** (Claude Pro/Max, ChatGPT Plus/Pro, GitHub
 Copilot, xAI, OpenRouter, Radius); tokens land in `auth.json` and refresh
 themselves. `/login <provider-id>` targets one provider directly, including a
@@ -137,7 +121,7 @@ Hand-editing those is not a supported path — re-run `/login` instead.
 
 Every built-in provider has an env var name (`ANTHROPIC_API_KEY`,
 `OPENAI_API_KEY`, `DEEPSEEK_API_KEY`, `GEMINI_API_KEY`, `OPENROUTER_API_KEY`,
-`GROQ_API_KEY`, …). Do not transcribe a list from memory — `"$PI" --help`
+`GROQ_API_KEY`, …). Do not transcribe a list from memory — `pi --help`
 prints the current one, which is the same map pi resolves against.
 
 An env var alone is sufficient: no `auth.json` entry is needed for a built-in
@@ -217,8 +201,8 @@ profiles are a **Claude-runtime** concept and do not apply to pi.
 ### Verifying, without starting a session
 
 ```bash
-"$PI" auth check --provider deepseek --json   # {"status":"ready","provider":"deepseek","authType":"api_key"}
-"$PI" --list-models deepseek                  # rows: provider, model, context, max-out, thinking, images
+pi auth check --provider deepseek --json   # {"status":"ready","provider":"deepseek","authType":"api_key"}
+pi --list-models deepseek                  # rows: provider, model, context, max-out, thinking, images
 ```
 
 Three things to know before reading the answers:
@@ -410,7 +394,7 @@ there.
 
 ## ManageJob
 
-- `runtime: pi` is a valid create parameter (pi is always available).
+- Select `runtime: pi` when Pi appears in the available runtime list.
   The job needs frontmatter `model: provider/modelId`.
 - `prompt_mode` applies to **claude, grok, and pi** (`append` default,
   or `override`). Combining `prompt_mode` with `runtime: codex` is
@@ -507,10 +491,13 @@ authenticated `GET <base_url>/v1/models` before editing the extension.
 These are protocol-level trade-offs, not "Pi is a second-class engine"
 issues:
 
-- **Extension compatibility is judged against duoduo's pinned pi
-  version**, not whatever the standalone pi package currently ships. A
-  user extension written for a newer pi may fail to load here; the
-  worker logs the load error and continues.
+- **Check compatibility against the Pi version on the daemon's PATH.**
+  If Pi starts but the session cannot open, check whether the CLI
+  supports the duoduo extension and whether the selected provider
+  loaded. A successful version check alone cannot establish either.
+  Prompt override also requires Pi to expose separate tool and rule
+  sections. A version without those sections can still run ordinary
+  sessions.
 - **Extension-triggered runs outside a duoduo turn are "orphan runs".**
   During a duoduo turn, a run deferred from an `agent_settled` handler
   is not one: since pi 1.0 it finishes before that turn closes, so its

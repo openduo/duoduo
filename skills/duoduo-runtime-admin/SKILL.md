@@ -52,6 +52,10 @@ Typical keys:
 - `ALADUO_CODEX_SANDBOX` (codex is auto-detected; no enable flag —
   see codex-runtime reference)
 
+If the operator selected a separate native executable, preserve that choice
+using the [host selection rules](../duoduo-admin/references/host-mode-map.md#optional-native-daemon).
+The executable selector is independent of `ALADUO_DEFAULT_RUNTIME`.
+
 After changing daemon env settings, run:
 
 ```bash
@@ -60,21 +64,36 @@ duoduo daemon restart -r "changed <setting>"
 
 unless the user explicitly asked for an edit only.
 
+## First native startup
+
+Before the first switch, record the active runtime directory from
+`duoduo daemon config`. On a host using Pi, check `pi --version` on the
+daemon's PATH. Follow the [native upgrade checks](../duoduo-admin/references/upgrade-playbook.md#native-daemon-upgrades)
+before replacing a running service.
+
+1. Stop the old TypeScript daemon cleanly. Confirm that no process owns
+   that runtime and that no supervisor can start another writer during
+   cleanup. A failed health check alone cannot establish this.
+2. If the old daemon died abruptly, inspect `run/locks/daemon-writer.json`
+   and `run/daemon.sock` under that runtime. Remove only confirmed leftovers
+   of the stopped TypeScript daemon by hand. If ownership is unclear, leave
+   both paths alone. This procedure does not cover custom sockets.
+3. Start the new daemon once. Check `duoduo daemon status` for health and
+   the expected version. If startup is slow, inspect `duoduo daemon logs`
+   before attempting another restart.
+
 ## Runtime Selection
 
 Be precise:
 
 - Claude remains the conservative fallback when no runtime is declared.
 - Claude, Codex, Grok, Agy, and Pi are peer runtimes for channel sessions,
-  jobs, and eligible background partitions. Codex, Grok and Agy are
-  auto-detected: install the CLI and have the owner sign in (table below).
-  A failed probe is retried on the next message, so no restart is needed
-  for message routing; setup-card and ManageJob runtime lists still come
-  from the boot probe and need `duoduo daemon restart` to pick up a new
-  install. Pi ships inside duoduo — nothing to install, always reported
-  available, but every pi session needs a model pointer
-  (`provider/modelId`) from job frontmatter, `/model`, or partition
-  frontmatter.
+  jobs, and eligible background partitions. Duoduo checks the user's
+  Codex, Grok, Agy and Pi executables at startup. A failed probe is
+  retried on the next message. Setup cards and ManageJob use the
+  startup list until the daemon restarts.
+- Pi uses the user's CLI, providers and extensions. Select a model
+  with `/model <provider>/<modelId>` or set the job or partition model.
 - Runtime selection can happen per actor, per channel kind, or globally with
   `ALADUO_DEFAULT_RUNTIME` (`claude`, `codex`, `grok`, `agy`, or `pi`).
 - A runtime value duoduo does not know is refused, never replaced by another
@@ -84,14 +103,9 @@ Be precise:
   is skipped — each with a sentence naming the value and the valid ones.
   `void` is a channel value meant for plugins such as tether whose sessions
   never run a model; it is refused as the default, on a job, and on a partition.
-- duoduo checks only the binary for `codex`, `grok` and `agy`
-  (`<cli> --version` must answer), never the login. Verify the
-  login yourself before routing work to one: `codex login status` for codex;
-  for grok and agy, run a first session and read its reply. Explicit codex,
-  grok or agy that cannot be served is a hard failure — the turn is refused
-  with the reason, never run on Claude. Pi is the same posture: a pi session
-  with no resolvable model fails with the fix named in the reply, never a
-  silent Claude run.
+- A successful `--version` check confirms that the CLI runs. Verify
+  sign-in and model access separately. If the selected runtime is
+  unavailable the turn is refused. It will never run on Claude instead.
 
 ### Adding a runtime to this host
 
@@ -104,7 +118,7 @@ host; never take a token or key in chat. After any install or upgrade,
 | codex | `codex --version` | `codex login` (check: `codex login status`) | [codex-runtime.md](references/codex-runtime.md) |
 | grok | `grok --version` (any version) | `grok login` | [grok-runtime.md](references/grok-runtime.md) |
 | agy | install: `curl -fsSL https://antigravity.google/cli/install.sh \| bash`; then `agy --version` | an interactive `agy` start, or `agy acp --login` | [agy-runtime.md](references/agy-runtime.md) |
-| pi | nothing to install | nothing; each session needs a `provider/modelId` | [pi-runtime.md](references/pi-runtime.md) |
+| pi | `pi --version` on the daemon PATH | Pi provider access and a `provider/modelId` | [pi-runtime.md](references/pi-runtime.md) |
 
 ### What differs when choosing a runtime
 

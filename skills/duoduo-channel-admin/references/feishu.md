@@ -107,9 +107,8 @@ The bot owner's DM is the **zero-prerequisite control surface**:
 - Changing an existing chat's runtime through the setup card is refused
   while that chat's session is bound to another runtime; the refusal lists
   the sessions. `/clear` first, then re-run the setup card.
-- **Pi is always listed, and "available" is not "ready".** Pi is
-  embedded, so it never fails a probe — but it has no default model, and
-  a pi session refuses every message until one is set. The bind
+- **Pi appears when the daemon can run `pi --version` at startup.**
+  A Pi session also needs a model and provider access. The bind
   confirmation carries the next step (`/model <provider>/<modelId>`);
   see [pi-runtime.md](../../duoduo-runtime-admin/references/pi-runtime.md).
 - The owner is the open_id the plugin reads at startup:

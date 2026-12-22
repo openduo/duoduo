@@ -30,8 +30,10 @@ Keep the explanation concrete and filesystem-first.
 - `kernel/config/<kind>.md` stores per-channel-kind defaults and kind prompts.
 - `var/channels/<channel_id>/descriptor.md` stores per-channel-instance
   overrides and instance prompts.
-- The host daemon is a detached background process. Updating package files alone
-  does not replace the running process.
+- macOS uses launchd. Other hosts start a detached process. A package update
+  takes effect when the daemon restarts. For a native distribution or a
+  separately selected executable, check the [host selection rules](references/host-mode-map.md#optional-native-daemon)
+  before upgrading or restarting.
 - Re-opening `duoduo` from the same real workspace path re-attaches the same
   stdio session key instead of creating a brand-new conversation surface.
 
@@ -149,31 +151,39 @@ bare `duoduo` interactive use works without any of them.
   of silence. The message carries the original error and suggests
   `DISABLE_ADAPTIVE=1 DISABLE_THINKING=1 DISABLE_INTERLEAVED_THINKING=1 MAX_THINKING_TOKENS=0`
   in `~/.config/duoduo/.env` as the common workaround.
-- **`duoduo session archive <session_key>`**: archives every
-  durable artifact of one session in one call
-  (session dir, ingress snapshots, outbox records, channel
-  descriptor). "Archive" literally — nothing is deleted, everything
-  moves to `var/<kind>-archive/` where the operator can `mv` it
-  back. Refuses when the target has a live actor; cancel it first
-  via `/cancel`. This is the right tool when the dashboard shows a
-  session that should no longer exist (e.g. after a channel reset)
-  or when you want a clean slate for one specific session without
-  touching the rest of the runtime. The
+- **`duoduo session archive <session_key>`** moves a session directory,
+  ingress snapshots, matching outbox records and its channel directory
+  to `var/<kind>-archive/`. If a previous archive exists, check the
+  timestamped entries before restoring. The reported session path can
+  still point to the older copy.
+  A live actor or pending input can block archival. Let queued
+  work finish or use `/cancel` for a running turn you intend to stop.
+  If the native daemon reports that a link target would change, keep
+  the original session in place. Check the session directory, its
+  `state.json` and the archive location for links that depend on a path
+  the archive would move.
+  Native housekeeping runs on the regular cadence, first after a full
+  interval (37 minutes by default). It keeps the live outbox records and
+  replay log while a session link or the sessions directory link is broken.
+  To keep the session, restore the target and leave the link in place.
+  If the live name is gone and an archive exists, the next sweep can
+  delete sent and failed records and the replay log. Older TypeScript
+  daemons can do this even while a broken link remains. Both keep
+  pending replies.
+  Use this command to retire a stale dashboard session after a channel
+  reset or to start fresh in one session. The
   `reset-feishu-session.sh` script in `duoduo-channel-admin` drives
   this CLI; read that script as a worked example if you need to
   batch-archive per channel.
 - **Runtime selection**: Claude, Codex, Grok, Agy, and Pi are peer
   runtimes. Claude is the default when no runtime is declared; a
-  declared runtime duoduo does not know is refused, not replaced by a fallback. Codex,
-  Grok and Agy (`runtime: codex|grok|agy`, or `ALADUO_DEFAULT_RUNTIME`) have
-  **no silent Claude fallback** — install the CLI and have the owner sign
-  in; an unavailable runtime refuses the turn, and
-  sending the message again after fixing it is enough. Adding one to a
-  host: "Adding a runtime to this host" in `duoduo-runtime-admin`. Pi ships inside duoduo (nothing to
-  install, always available) with the same no-silent-fallback posture:
-  every pi session needs a model pointer (`provider/modelId` via job
-  frontmatter, `/model`, or partition frontmatter) and fails actionably
-  without one. Use `ALADUO_DEFAULT_RUNTIME=codex`, `=grok`, `=agy`, or `=pi`
+  declared runtime duoduo does not know is refused. For Codex, Grok,
+  Agy and Pi, check that the daemon can find the user's chosen CLI.
+  A failed check never routes the turn to Claude. See "Adding a runtime
+  to this host" in `duoduo-runtime-admin`. Pi is listed only when
+  `pi --version` succeeds at startup. Each Pi session needs a model
+  selected as `provider/modelId` in runtime settings, `/model`, job
+  frontmatter, or partition frontmatter. Use `ALADUO_DEFAULT_RUNTIME=codex`, `=grok`, `=agy`, or `=pi`
   only for an intentional global default change. A session is bound
   to the runtime that owns its conversation: changing only the runtime
   refuses the session's next turn. Switch with `/clear` first, then

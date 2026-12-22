@@ -49,8 +49,8 @@ instead of assuming `~/aladuo` or `~/.aladuo`.
 ## Mental Model
 
 - `stdio` is the default direct operator surface after onboarding.
-- In host mode, the daemon runs as a detached background process with PID
-  tracking.
+- The daemon runs under launchd on macOS. Other hosts use a detached
+  background process with PID tracking.
 - `duoduo` from the same real directory re-attaches the same stdio session
   rather than creating an unrelated one.
 - Channel plugins extend duoduo to external surfaces such as Feishu.
@@ -58,6 +58,49 @@ instead of assuming `~/aladuo` or `~/.aladuo`.
 - Instance descriptors override one specific channel instance.
 - Host-mode persistence lives in files; changing a file is often the actual
   control-plane action.
+
+## Optional native daemon
+
+The native package supports Linux on arm64 and x64 with glibc or musl.
+On macOS it requires Apple Silicon with arm64 Node. Intel Macs and x64
+Node running under Rosetta are unsupported. These restrictions apply
+only to the native package.
+
+Install `@openduo/duoduo` as usual. A distribution that ships the native
+daemon uses an exact-version dependency for the host OS, CPU and Linux
+libc. Keep optional dependencies enabled. The Node CLI finds the executable
+automatically. No separate kernel install or selector is needed.
+Sessions keep their own Claude, Codex, Pi, Grok or agy configuration.
+
+Check `duoduo daemon status` after every upgrade. If the platform dependency
+is missing or has the wrong version, keep the healthy daemon running.
+Repair the installation in the original prefix before restarting. See the
+[upgrade precautions](upgrade-playbook.md#native-daemon-upgrades).
+
+For a separately supplied executable, use a CLI with native host selection.
+
+1. Check `duoduo daemon status` and `duoduo daemon config`. Keep one daemon
+   per runtime directory. Starting again leaves a healthy process in place.
+2. For an authorized switch, supply the absolute executable path to the CLI.
+   If the daemon is stopped, use `daemon start` with the same environment.
+
+   ```bash
+   ALADUO_RUST_DAEMON="/absolute/path/to/duoduo-kernel" \
+     duoduo daemon restart -r "selected the native daemon"
+   duoduo daemon status
+   ```
+
+3. On a detached host, supply the selector on each start and restart. A
+   loaded macOS job remembers the executable. Supply the selector again if
+   the job is unloaded or the executable has moved. Check the path after
+   an upgrade.
+4. To return to the default after approval, remove the selector from the
+   launch environment, stop the daemon, then start it and verify status.
+   Restarting a loaded macOS job alone retains the selected program.
+
+If the new process fails to start, read `duoduo daemon logs`. Keep the
+existing runtime files. Never start a second writer or delete a lock to
+force a switch.
 
 ## Upgrade Flow
 

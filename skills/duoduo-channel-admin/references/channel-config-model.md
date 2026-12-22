@@ -114,10 +114,9 @@ so read the effective surface rather than trusting a quiet log.
   sync. A session stays bound to the runtime that owns its conversation:
   changing this key on an instance with a bound session is refused (`/clear`
   those sessions first), and a kind-level change makes bound sessions refuse
-  their next turn. Explicit `codex`, `grok` or `agy` that cannot be served is a hard
-  failure (no silent Claude fallback); explicit `pi` is the same posture — pi ships inside duoduo
-  and is always available, but a pi session with no model pointer
-  (`provider/modelId`) fails actionably instead of running on Claude.
+  their next turn. If the selected `codex`, `grok`, `agy` or `pi` CLI is
+  unavailable, the session refuses the turn. Pi uses the executable on
+  the daemon's PATH and needs a model pointer (`provider/modelId`).
   `prompt_mode` applies to claude, grok, and pi; combining it with
   `runtime: codex` is rejected. `prompt_mode: override` with `runtime: agy`
   is refused when written with `duoduo session config`, and a turn that
