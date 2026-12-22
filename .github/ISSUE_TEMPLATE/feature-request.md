@@ -14,7 +14,7 @@ duoduo is an agent-coded system. Feature proposals are most actionable when they
 2. A concrete scenario (what input/state triggers the need)
 3. The desired outcome (what should happen instead)
 
-You do not need access to the source tree. The minified bundles in the published npm packages
+You do not need access to the source tree. The published npm packages
 are sufficient context for an agent to reason about implementation feasibility.
 -->
 
@@ -48,7 +48,7 @@ Walk through a concrete end-to-end example. Format:
 ## Implementation Hints (optional)
 
 <!--
-If you have inspected the minified bundle and have a hypothesis about where the change belongs,
+If you have inspected the published packages and have a hypothesis about where the change belongs,
 describe it here. Useful formats:
 - Component name: "the session-manager actor lifecycle"
 - RPC method: "a new `job.pause` method alongside the existing `job.interrupt`"

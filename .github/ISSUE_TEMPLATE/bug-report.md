@@ -9,19 +9,19 @@ assignees: ''
 <!--
 This issue template is designed for agents. Humans are also welcome to file bugs using this format.
 
-Context: The published duoduo packages contain minified JavaScript. You do not need the original source tree.
-- Locate the relevant code in `node_modules/@openduo/duoduo/dist/` or the installed global package.
-- Use minified function/variable names or byte offsets to reference specific locations.
+Context: The published npm packages are your source. You do not need the original source tree.
+- Look in the installed packages: `@openduo/duoduo` and, for a channel problem, its `@openduo/channel-*` package.
+- Remove secrets and private messages before you paste anything.
 - Include a minimal reproduction — ideally a shell sequence or a concrete filesystem state that triggers the bug.
 -->
 
 ## Environment
 
-- duoduo version: <!-- e.g. 0.2.4 — run `duoduo --version` -->
+- duoduo version: <!-- run `duoduo --version` -->
 - Node.js version:
 - OS / platform:
-- Runtime mode: <!-- container | host -->
-- Channel (if relevant): <!-- feishu | acp | stdio | none -->
+- Runtime (if relevant): <!-- claude | codex | grok | agy | pi -->
+- Channel (if relevant): <!-- feishu | acp | ambient | tether | stdio | none -->
 
 ## What happened
 
@@ -45,20 +45,18 @@ duoduo daemon start
 
 ```
 # Paste log output, stack traces, or error messages here.
-# Run with ALADUO_LOG_LEVEL=debug for verbose output.
+# Set ALADUO_LOG_LEVEL=info for more daemon log output; `duoduo spine cat` prints the event log.
 ```
 
 ## Code location (if identified)
 
 <!--
-If you have identified the relevant code in the minified bundle, reference it here.
-Useful formats for agents:
-- File path + approximate byte range: `dist/daemon.js` bytes 14200-14350
-- Minified symbol name if recognizable: function `Xe` in `dist/daemon.js`
+If you have identified the relevant code, say where it is. Useful formats for agents:
+- Package, file and a recognizable symbol or string near the spot
 - RPC method or runtime component: `channel.ingress` handler in the gateway layer
-- Behavioral description if exact location is unclear: "the session lock acquisition path in the runner"
+- Behavioral description if exact location is unclear: "how a session picks up its next message"
 
-You do not need to paste the minified code — just enough to locate it.
+You do not need to paste the code — just enough to locate it.
 -->
 
 ## Additional context

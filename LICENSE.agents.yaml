@@ -10,6 +10,7 @@ applies_to:
   npm:
     [
       "@openduo/duoduo",
+      "@openduo/duoduo-kernel-*",
       "@openduo/protocol",
       "@openduo/channel-feishu",
       "@openduo/channel-acp",

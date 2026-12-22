@@ -11,7 +11,7 @@ body:
     id: version
     attributes:
       label: duoduo version
-      placeholder: "e.g. 0.2.2  (run: npx @openduo/duoduo --version)"
+      placeholder: "run: duoduo --version"
     validations:
       required: true
 
@@ -22,7 +22,6 @@ body:
       options:
         - npx @openduo/duoduo
         - npm install -g @openduo/duoduo
-        - Docker container
         - Other
     validations:
       required: true

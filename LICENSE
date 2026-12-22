@@ -113,6 +113,7 @@ addendum permits a Competing Use or grants any trademark right.
 ### Scope
 
 This license covers every version of the packages `@openduo/duoduo`,
+`@openduo/duoduo-kernel-*`, `@openduo/duoduo-launcher-darwin`,
 `@openduo/protocol`, `@openduo/channel-feishu` and `@openduo/channel-acp` that
 we have published to the npm registry, including versions published before
 this file existed, and the contents of the `openduo/duoduo` repository. For

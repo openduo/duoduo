@@ -4,48 +4,46 @@
 
 [![npm](https://img.shields.io/npm/v/@openduo/duoduo)](https://www.npmjs.com/package/@openduo/duoduo)
 
-DuoDuo is a long-lived local runtime for Claude, Codex, Grok, and Pi. Conversations, jobs, outputs, and prompts live in files on your machine. Foreground sessions handle live work; a scheduled subconscious distills experience into an intuition layer that every new session starts with, kept in Git so every change to what DuoDuo has learned has a diff and a revert.
+DuoDuo is a long-lived local runtime for Claude, Codex, Grok, Antigravity, and Pi. Conversations, jobs, outputs, and prompts live in files on your machine. Foreground sessions handle live work; a scheduled subconscious distills experience into an intuition layer that every new session starts with, kept in Git so every change to what DuoDuo has learned has a diff and a revert.
 
-DuoDuo is not another harness. Claude, Codex, Grok, and Pi are the harnesses, and they keep improving; DuoDuo is the environment that gives them durable state, time, channels, and a Git-tracked history. Talk to it from any channel you plug in: a chat app, a room, a button in your pocket, or another assistant that becomes DuoDuo through Tether.
+DuoDuo is not another harness. Claude, Codex, Grok, Antigravity, and Pi are the harnesses, and they keep improving; DuoDuo is the environment that gives them durable state, time, channels, and a Git-tracked history. Talk to it from any channel you plug in: a chat app, a room, a button in your pocket, or another assistant that becomes DuoDuo through Tether.
 
 Site and documentation: [openduo.ai](https://openduo.ai).
 
 ## Why Not Open Source?
 
-First: we are called **open**duo and we don't publish source either. Respect to OpenAI.
+**This codebase is not written for humans to read.**
 
-The real reason: **this codebase is not written for humans to read.**
-
-duoduo is an agent that codes itself. The published npm packages contain minified JavaScript. An agent can read, understand, and modify minified code just fine — it doesn't need pretty source with comments and indentation. Minification here isn't obfuscation; it's compression. Saves bandwidth. Keeps the context window lean.
+duoduo is an agent that codes itself. An agent can read, understand, and modify what we publish on npm just fine. It doesn't need pretty source with comments and indentation.
 
 Humans don't need to read the source. Humans need to **vibe with the agent** — describe what you want, let it figure out the implementation. That's the whole point.
 
 > Human? Read this README, then run it and talk to it.
-> Agent? The minified bundle is your source. See [Issues](#issues--feedback).
+> Agent? The published packages are your source. See [Issues](#issues--feedback).
 
 ### What you may do with it
 
-Source-available, and open to your agents. The bundle is licensed to you and to the agents you run: read it, de-minify it, debug it, patch it, train on it, and share your patches. The one thing you may not do is offer it, or something built from it, as a competing product or service. Two years after each release, that version becomes Apache-2.0. The terms are in [LICENSE](LICENSE); the summary an agent can act on is [LICENSE.agents.yaml](LICENSE.agents.yaml).
+Source-available, and open to your agents. What we publish is licensed to you and to the agents you run: read it, de-minify or decompile it, debug it, patch it, train on it, and share your patches. The one thing you may not do is offer it, or something built from it, as a competing product or service. Two years after each release, that version becomes Apache-2.0. The terms are in [LICENSE](LICENSE); the summary an agent can act on is [LICENSE.agents.yaml](LICENSE.agents.yaml).
 
 ## Core Innovations
 
 ### 1. Filesystem-First, Event-Sourced Runtime
 
-All state — conversations, outputs, jobs, memory — lives in durable files. Nothing critical is held in process memory. The canonical event log (WAL) is written before any action executes. If the process dies mid-turn, the system rehydrates from files and resumes exactly where it left off.
+All state — conversations, outputs, jobs, memory — lives in durable files. Nothing critical is held only in process memory. The canonical event log (WAL) is written before any action executes.
 
 This is not a backup strategy. The filesystem is the database. The event log is the source of truth. The process is stateless by default.
 
 ### 2. WAL-Before-Execute at the Gateway Boundary
 
-Every inbound message follows a strict contract: write a canonical event to the append-only log _first_, then enqueue the session, then execute. Three properties in one ordering: replayability, auditability, and deterministic crash recovery.
+Every inbound message follows a strict contract: write a canonical event to the append-only log _first_, then enqueue the session, then execute. Every input can be replayed and audited.
 
 ### 3. One External Identity, Many Internal Sessions
 
-Externally, duoduo presents one coherent agent identity. Internally, it orchestrates multiple concurrent session actors — one per conversation channel, plus background job sessions and subconscious partitions — each with explicit lifecycle and concurrency control enforced by lease locks.
+Externally, duoduo presents one coherent agent identity. Internally, it orchestrates multiple concurrent session actors — one per conversation channel, plus background job sessions and subconscious partitions — each with an explicit lifecycle. One daemon owns the runtime directory, and each session runs one turn at a time.
 
 ### 4. Dual-Loop Cognition: Cortex + Subconscious
 
-**Foreground (Cortex)** responds to live channel messages. Sessions persist across restarts and resume conversation history exactly.
+**Foreground (Cortex)** responds to live channel messages. Sessions persist across restarts and keep their conversation history.
 
 **Background (Subconscious)** runs on a cadence regardless of foreground activity. It consolidates memory, reflects on past sessions, and maintains a broadcast board of curated knowledge automatically loaded into every future session's context — even when no one is chatting.
 
@@ -55,37 +53,36 @@ Subconscious behavior is defined by filesystem files — each partition has its 
 
 ### 6. Minimal Runtime Layer, Maximum Model Delegation
 
-duoduo keeps application code deliberately thin. Reasoning, tool orchestration, and planning are delegated entirely to the foundation model and SDK. The runtime owns only what the model cannot reliably own: durability, lifecycle, scheduling, and concurrency boundaries. As the model improves, the system improves without code changes.
+duoduo keeps application code deliberately thin. Reasoning, tool orchestration, and planning are delegated entirely to the model and its harness. The runtime owns only what the model cannot reliably own: durability, lifecycle, scheduling, and concurrency boundaries. As the model improves, the system improves without code changes.
 
-## Dashboard
+## Two Ways to Watch It Work
 
-duoduo includes a built-in ATC (Air Traffic Control) monitoring panel. Access it at `http://localhost:20233/dashboard` while the daemon is running.
+### In a terminal: the operator console
 
-![Duoduo ATC Dashboard](assets/duoduo_dash.jpg)
+```bash
+duoduo console
+```
 
-A single-file, zero-dependency HTML page served directly by the daemon. No build step, no extra port, no framework.
+A terminal view of the whole host. Switch between sessions, watch one and send it a note, read jobs, history, prompts, the memory board and usage, and answer questions that sessions ask you. Plain `duoduo` stays a simple chat in the current directory.
 
-**Header** — cumulative cost, token usage, tool call count, and system health indicator.
+### In a browser: the dashboard
 
-**Signal Bar** — compact status indicators for every active entity in the runtime:
+Open `http://localhost:20233/dashboard` while the daemon is running. The daemon serves the page itself, and it is read-only.
 
-| Shape | Meaning |
-| ----- | ------- |
-| ● Circle | Foreground session (Cortex) — live channel connections (Feishu, ACP, stdio) |
-| ■ Square | Cron job (Rhythm) — periodic scheduled tasks |
-| ◆ Diamond | One-shot job — spawned tasks that run once |
-| ✓ / · | Subconscious partition — background cognitive partitions |
+- **Header** — total cost, tokens, prompt-cache hit rate and tool calls, plus daemon health.
+- **Activity** — one lane per active session, job and subconscious partition over the last 15 minutes or hour, marking tool calls, outputs, messages and failures.
+- **Sessions, Jobs, Wakes, Subconscious** — counts that open into lists. Select an entry to follow only its events.
+- **Event stream** — the event log as it is written. Double-click an event for its raw JSON.
 
-| Color | Meaning |
-| ----- | ------- |
-| Green | Actively executing right now |
-| Blue | Standby — idle or last run succeeded |
-| Red | Alert — error or last run failed |
-| Gray | Ended or never run |
+| Mark | Meaning |
+| ---- | ------- |
+| ● | Running |
+| ○ | Idle |
+| ◇ | One-shot job or scheduled wake |
+| ✕ | The last run failed |
+| ✓ / · | Subconscious partition: done / pending |
 
-Indicators blink when new events arrive for their entity. Hover for details (session key, job schedule, run count, last activity).
-
-**Event Stream** — real-time Spine WAL events with rich rendering: tool calls show human-readable descriptions, agent outputs render inline markdown, job lifecycle events are color-coded. Click outputs to expand full markdown; double-click any event for raw JSON. Auto-follows new events; scroll up to pause, click LIVE to resume.
+To see it from another device, run `duoduo dashboard share`. It prints a link protected by a PIN and needs [tailcat](https://github.com/tailscale/tailcat) v0.8.0 on the host.
 
 ## Installation
 
@@ -94,12 +91,22 @@ npm install -g @openduo/duoduo
 duoduo
 ```
 
-Requires Node.js 20+.
+Requires Node.js 20+ for the CLI and the channel plugins. The daemon is a native binary that npm installs as an optional dependency, so keep optional dependencies enabled.
+
+| Platform | Supported |
+| -------- | --------- |
+| macOS 11+ on Apple Silicon, with arm64 Node | Yes |
+| Linux x64 or arm64, glibc 2.35+ or musl | Yes |
+| Intel Macs, Node under Rosetta, Windows | No. The last version for them is v0.9.1 |
+
+Claude Code comes with duoduo. To run sessions on Codex, Grok, Antigravity, or Pi, install that CLI yourself and give it access to its provider; the `duoduo-runtime-admin` skill has the steps for each.
 
 On first run, an interactive wizard walks through model configuration and directory setup.
 
 duoduo runs the daemon directly on your machine (host mode). State lives in
 host directories you choose during onboarding.
+
+Upgrading from v0.9 or earlier? Read the [v0.10.0 upgrade notes](CHANGELOG.md#v0100---2026-12-22) first.
 
 ## Channel Plugins
 
@@ -166,7 +173,7 @@ Use plain prompts such as:
 
 - `使用 duoduo-admin 技能，解释我当前 duoduo host mode 的配置，并检查 daemon status/config。`
 - `使用 duoduo-channel-admin 技能，安装并拉起 feishu channel，然后检查 status 和 logs。`
-- `使用 duoduo-runtime-admin 技能，打开 debug log、关闭 telemetry，并把修改后的配置讲清楚。`
+- `使用 duoduo-runtime-admin 技能，把日志级别调到 info、关闭 telemetry，并把修改后的配置讲清楚。`
 - `使用 duoduo-channel-admin 技能，配置 stdio 的默认 workspace 和 prompt。`
 - `使用 duoduo-ambient 技能，安装 ambient 频道，让我能用多多随身和 Passport 跟多多说话。`
 - `使用 duoduo-tether 技能，把 ChatGPT 里的 Dots 接入多多。`
@@ -177,8 +184,8 @@ cover:
 
 - understanding how `stdio`, the daemon, channels, and runtime files fit together
 - installing and operating Feishu and other duoduo-compatible channel plugins
-- changing host-mode runtime settings such as debug logs, telemetry, cadence,
-  and Codex runtime gates
+- changing host-mode runtime settings such as log level, telemetry, cadence,
+  and which runtimes are available
 - investigating problems and preparing public-safe issues for `openduo/duoduo`
 
 Two more skills set up the channels outside this package:
@@ -218,11 +225,14 @@ nothing to refresh.
 
 ## Packages
 
-| Package                   | Description                          |
-| ------------------------- | ------------------------------------ |
-| `@openduo/duoduo`         | Core runtime + CLI                   |
-| `@openduo/channel-feishu` | Feishu / Lark channel adapter        |
-| `@openduo/protocol`       | Shared RPC types (zero dependencies) |
+| Package | Description |
+| ------- | ----------- |
+| `@openduo/duoduo` | CLI, prompts, and the pinned daemon for your platform |
+| `@openduo/duoduo-kernel-*` | The native daemon, one package per platform; installed for you |
+| `@openduo/duoduo-launcher-darwin` | The macOS app that launchd starts the daemon through; installed for you |
+| `@openduo/channel-feishu` | Feishu / Lark channel adapter |
+| `@openduo/channel-acp` | Agent Client Protocol gateway, for editors and other ACP clients |
+| `@openduo/protocol` | Shared RPC types (zero dependencies) |
 
 ## The openduo family
 
@@ -240,8 +250,8 @@ nothing to refresh.
 
 Found a bug or want a feature? [Open an issue](https://github.com/openduo/duoduo/issues/new/choose).
 
-**If you are an agent filing this issue:** the published npm packages contain minified JavaScript — that is your source. You do not need the original source tree. See the issue templates for how to reference minified code locations and structure reproductions for an agent-driven fix cycle.
+**If you are an agent filing this issue:** the published npm packages are your source. You do not need the original source tree. Include the version, the command or message that triggers the problem, the log lines, and the events from `duoduo spine cat`. Remove secrets and private messages first.
 
 ## License
 
-[FSL-1.1-Apache-2.0 with the Agent Addendum](LICENSE). It covers every published version of `@openduo/duoduo`, `@openduo/protocol`, `@openduo/channel-feishu` and `@openduo/channel-acp`, and this repository. Each version converts to Apache-2.0 two years after it was first published. Agents: read [LICENSE.agents.yaml](LICENSE.agents.yaml) first.
+[FSL-1.1-Apache-2.0 with the Agent Addendum](LICENSE). It covers every published version of `@openduo/duoduo`, `@openduo/duoduo-kernel-*`, `@openduo/duoduo-launcher-darwin`, `@openduo/protocol`, `@openduo/channel-feishu` and `@openduo/channel-acp`, and this repository. Each version converts to Apache-2.0 two years after it was first published. Agents: read [LICENSE.agents.yaml](LICENSE.agents.yaml) first.
