@@ -69,10 +69,9 @@ bash scripts/reset-feishu-session.sh --channel-id feishu-<chat_id>
 duoduo channel feishu stop && duoduo channel feishu start
 ```
 
-The script calls `duoduo session archive <session_key>` per matched
-session; the daemon atomically moves session + ingress + outbox-record +
-outbox-replay + descriptor to their `var/<kind>-archive/` siblings
-(timestamped, reversible via `mv`). See
+The script archives each matched session (session, ingress and outbox
+artifacts), then moves the chat's settings, all to `var/<kind>-archive/`
+siblings (reversible via `mv`). See
 [reset-feishu-session.md](reset-feishu-session.md) for what it does
 and why each step matters.
 
@@ -129,10 +128,15 @@ was wrong.
 
 ### Symptom: "Group /setup shows compact card but I want to change project"
 
-v0.5 design: once a group is bound, project/runtime are frozen —
-only `require_mention` is editable via `/setup`. To reassign
-project, run the reset script and start fresh. This is intentional:
-changing a live group's project conflates workstreams.
+The host runs a version older than 0.10.0, where a bound group's card changes
+only the mention rule; reassigning the project there takes the reset script.
+From 0.10.0 `/setup` shows the full card with the current values preselected:
+
+- Another project is another session. The previous one keeps its alias, jobs
+  and reminders, and picking its project again returns to it.
+- A runtime change is refused while a session of the chat holds history of
+  another runtime. The refusal names the sessions: `/clear` the live one,
+  `duoduo session archive` the others, then press Start again.
 
 ### Symptom: "Group bound to wrong project after we both clicked"
 

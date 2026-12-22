@@ -68,9 +68,9 @@ operator identity). Read the matrix top-to-bottom; the first match wins.
 | chatType | configured? | descriptor        | operator           | behavior                                                        |
 | -------- | ----------- | ----------------- | ------------------ | --------------------------------------------------------------- |
 | group    | no          | —                 | any allowlisted    | full setup card; ⌂ workspace-root option shown AND pre-selected as the default project |
-| group    | yes         | bound_by present  | bound_by           | compact rebind card (mention toggle only)                       |
+| group    | yes         | bound_by present  | bound_by           | full card, current values preselected (before 0.10.0: mention toggle only) |
 | group    | yes         | bound_by present  | other              | plain-text refusal                                              |
-| group    | yes         | no bound_by       | allowlisted        | compact rebind card                                             |
+| group    | yes         | no bound_by       | allowlisted        | the same card                                                   |
 | group    | yes         | no bound_by       | not allowlisted    | plain-text refusal                                              |
 | p2p      | no          | —                 | owner (zero-config: any sender, only under DM policy `open\|pairing`) | auto-spawn to defaultWorkDir (owner DM; see below)           |
 | p2p      | no          | —                 | non-owner          | setup card (no ⌂)                                              |
@@ -346,18 +346,12 @@ not hidden.
 There is no scroll or max-height option on Feishu's collapsible panel; a long
 turn expands to its full step list. This is deliberate.
 
-## Stale first-time card defense (v0.5)
+## Stale card defense
 
-The plugin re-calls `describeChannel` before every `channel.spawn`.
-If the channel is now `configured: true` AND the card click carries
-project or runtime fields (which the compact rebind card never
-exposes), the click is refused with "already configured; send /setup
-to re-bind". This prevents a stale first-time card (issued before
-binding) from bypassing the compact-rebind rules.
-
-When a user reports a "Setup failed: channel already configured"
-toast, the fix is simple: have them send `/setup` to get the current
-card, then click Start again.
+The plugin reads the channel again before every write. If the group was bound
+after the card was sent, the click is checked against the same rule as `/setup`
+(the matrix above), and anyone else is refused with "not authorized to rebind
+this channel". Someone with the right sends `/setup` to get the current card.
 
 ## Group messages without `@bot` require an extra Feishu scope
 
@@ -388,7 +382,7 @@ Operator checklist when configuring `require_mention=false`:
 4. Restart the channel: `duoduo channel feishu stop && start`
 5. Re-test with a non-@ message in the group
 
-The setup card and rebind card render this hint inline below the
+The setup card renders this hint inline below the
 require_mention checker, and `duoduo channel feishu doctor`
 includes it in the manual checklist. If a user toggles the box but
 group messages still need @, this scope gap is the most likely cause.

@@ -17,19 +17,26 @@ Use this when a chat has accumulated stale state and you want the next
   clean slate.
 - A channel is bound to a workspace that no longer exists on disk.
 
-Since duoduo 0.5.0 the daemon exposes a single RPC — `session.archive` —
-and a matching CLI `duoduo session archive <session_key>`. The CLI
-archives the session dir, ingress snapshots, outbox records, and the
-channel descriptor in **one atomic call**. "Archive" literally: nothing
-is deleted, everything moves to a `<name>-archive/` sibling so recovery
-is a `mv` back.
+To start one conversation over and keep the chat as it is, do not reset it:
 
-The script in this skill is a thin orchestrator:
+| The user wants | Do |
+| --- | --- |
+| a fresh conversation, same model, effort and alias | `/clear` in the chat |
+| to retire one session; the next message starts a new one under the same settings | `duoduo session archive <session_key>` |
+| another workspace, runtime or mention rule for a group | `/setup` in the group |
+| the chat as if it had never been bound | this script |
 
-1. On the daemon host, scan `state.json` files to find every session_key
-   that points at the target channel, then invoke the CLI once per key.
-2. On the plugin host, prune `watched-sessions.json` so the plugin stops
+The script does three things:
+
+1. On the daemon host, archive every session that points at the chat, one
+   `duoduo session archive` per session_key.
+2. When all of them are archived, move the chat's own directory (settings and
+   message log) to `var/channels-archive/`.
+3. On the plugin host, prune `watched-sessions.json` so the plugin stops
    re-subscribing to the old session_key, then print a restart reminder.
+
+"Archive" literally: nothing is deleted, everything moves to a
+`<name>-archive/` sibling so recovery is a `mv` back.
 
 ## Where state lives
 
@@ -39,7 +46,7 @@ The script in this skill is a thin orchestrator:
 | Daemon host       | `~/.aladuo/var/ingress/<hash>/`              | Raw inbound message snapshots            | `duoduo session archive`  |
 | Daemon host       | `~/.aladuo/var/outbox/<kind>/*.json`         | Outbound records (filtered by session_key)| `duoduo session archive`  |
 | Daemon host       | `~/.aladuo/var/outbox/replay/*.jsonl`        | Reply replay log (one file per session_key)| `duoduo session archive`|
-| Daemon host       | `~/.aladuo/var/channels/<channel_id>/`       | Channel descriptor (workspace + runtime) | `duoduo session archive`  |
+| Daemon host       | `~/.aladuo/var/channels/<channel_id>/`       | Chat settings (`descriptor.md`), message log | this script (moved last) |
 | Feishu plugin host| `~/.cache/feishu-channel/watched-sessions.json` | Plugin's WebSocket subscriptions      | this script (file edit)   |
 
 When daemon and plugin run on the same host (the common case), the
@@ -53,13 +60,20 @@ skipping any step whose target does not exist:
 
 1. **daemon host**: grep `~/.aladuo/var/sessions/*/state.json` for
    `source_channel_id == <channel_id>`. For each match, extract the
-   `session_key` and call `duoduo session archive <key>`. The daemon
-   archives every durable artifact in one atomic step; the in-memory
-   `SessionIndex` observer fires so the dashboard stops showing the
-   session immediately.
-2. **plugin host**: rewrite `~/.cache/feishu-channel/watched-sessions.json`,
+   `session_key` and call `duoduo session archive <key>`; the dashboard stops
+   showing the session immediately. The main session is refused as `main`, so
+   the script takes it last: when every other session is archived it releases the
+   role with `duoduo session alias <key> --clear`, and gives it back if the
+   archive is still refused. After the reset the first message in the owner's DM
+   on the default instance claims the role again. If any other chat held it, no
+   session is main until you name one (`duoduo-runtime-admin` → `references/main-session.md`).
+2. **daemon host**: move `var/channels/<channel_id>/` to
+   `var/channels-archive/<channel_id>.<timestamp>/`. If any session was not
+   archived the script stops before this with exit code 2, and the chat stays
+   bound. Run it again after `/cancel`.
+3. **plugin host**: rewrite `~/.cache/feishu-channel/watched-sessions.json`,
    removing every entry whose `session_key` contains the chat OpenID.
-3. **plugin host**: print a reminder to run `duoduo channel feishu stop && duoduo channel feishu start`.
+4. **plugin host**: print a reminder to run `duoduo channel feishu stop && duoduo channel feishu start`.
 
 ### Flags
 
@@ -67,13 +81,13 @@ skipping any step whose target does not exist:
 | ----------------------- | ----------------------------------------------------------------------- |
 | `--channel-id <id>`     | Required. Shape: `feishu-oc_xxx`.                                        |
 | `--role auto`           | Default. Detect which halves exist on this host and run those.          |
-| `--role daemon`         | Only touch the daemon via `duoduo session archive`.                     |
+| `--role daemon`         | Only the sessions and the chat's settings.                              |
 | `--role plugin`         | Only touch `~/.cache/feishu-channel/`.                                  |
 | `--role both`           | Force both halves even if auto-detect would skip one.                   |
 | `--aladuo-home PATH`    | Override the daemon-host root (default `$HOME/.aladuo`).                |
 | `--plugin-cache PATH`   | Override the plugin cache root (default `$HOME/.cache/feishu-channel`). |
 | `--duoduo-bin PATH`     | Absolute path to the `duoduo` CLI. Required when the binary is not on PATH (e.g. under the duoduo-manager install at `~/.duoduo-manager/bin/duoduo`). |
-| `--keep-descriptor`     | Legacy; currently a no-op (prints a warning). `session.archive` always archives the channel descriptor alongside the session. If you need a different behavior, file an issue. |
+| `--keep-descriptor`     | Archive the sessions and leave the chat bound. The main session is left alone (exit code 2): use `/clear` there. Needs duoduo 0.10.0: an older daemon archives the settings together with the session. |
 | `--dry-run`             | Print the plan without touching the daemon or filesystem.               |
 
 ### Typical invocations
@@ -114,7 +128,7 @@ The channel_id is `feishu-<chat_id>`. Get the chat_id from:
 
 ## Recovery — how to undo
 
-`session.archive` doesn't delete, it moves. Each target has an archive
+Nothing is deleted, only moved. Each target has an archive
 sibling under `~/.aladuo/var/`:
 
 | Live path                              | Archive path                                          |
@@ -123,9 +137,10 @@ sibling under `~/.aladuo/var/`:
 | `var/ingress/<hash>/`                  | `var/ingress-archive/<hash>/[.<ts>]`                  |
 | `var/outbox/replay/<key>.jsonl`        | `var/outbox-archive/replay/<key>.<ts>.jsonl`          |
 | `var/outbox/<kind>/<file>.json`        | `var/outbox-archive/<kind>/<file>.<ts>.json`          |
-| `var/channels/<channel_id>/`           | `var/channels-archive/<channel_id>/[.<ts>]`           |
+| `var/channels/<channel_id>/`           | `var/channels-archive/<channel_id>.<ts>/`             |
 
-To recover: `mv` the archive back to its live location. (The daemon does
+To recover: `mv` the archive back to its live location. If the chat has been
+used since, a new directory has the same name: move that one aside first. (The daemon does
 not re-scan archived dirs, so you may need to restart it for the restored
 session to become visible on the dashboard.)
 
@@ -143,10 +158,10 @@ restart forces the plugin to reload the pruned list.
 
 ## What NOT to reset this way
 
-- Active sessions currently being served by the runner. `duoduo session
-  archive` refuses (exit code 2, reason=`active`) when the target has a
-  live actor. Cancel the session first (e.g. via `/cancel` on the chat,
-  or by stopping the feishu plugin so its actors drop) and retry.
+- A session that is running a turn or has unread input: `duoduo session
+  archive` refuses it (exit code 2, `active`). Send `/cancel` in the chat and
+  retry. Idle sessions are archived; on a daemon older than 0.10.0 an idle one
+  is refused too until its process has been reclaimed.
 - Sessions belonging to other channel kinds (stdio, ACP). The
   grep filter is scoped to one feishu channel_id; other kinds have
   different `source_channel_id` shapes and are not touched. To archive

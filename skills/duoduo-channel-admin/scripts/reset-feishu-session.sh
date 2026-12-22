@@ -5,23 +5,24 @@
 # experiments, a descriptor from a previous owner) and you want the next
 # /setup to behave as if the channel had never been bound.
 #
-# Since duoduo 0.5.0 the daemon exposes `session.archive` — a single RPC
-# that archives every durable artifact of a session (session dir, ingress
-# snapshots, outbox records, channel descriptor) to its corresponding
-# `<name>-archive/` sibling. This script finds every session_key that
-# belongs to the given Feishu channel and feeds it to that CLI:
+# The script finds every session_key that belongs to the given Feishu channel
+# and archives it, then moves the chat's own settings and message log:
 #
-#     duoduo session archive <session_key>
+#     duoduo session archive <session_key>          (sessions, one by one)
+#     var/channels/<id> -> var/channels-archive/    (the chat, last)
+#
+# If any session is not archived, the chat's directory stays where it is.
 #
 # The Feishu plugin can run on a host DIFFERENT from the daemon host. The
 # plugin's own state lives outside the daemon's filesystem, so it still
 # needs a side-step:
 #
 #   daemon host   → one `duoduo session archive` call per session_key that
-#                   references the channel_id. The CLI refuses when a
-#                   session has a live actor; cancel it first via
-#                   `duoduo channel feishu logs` + `/cancel`, or simply
-#                   stop the feishu plugin so its actors drop.
+#                   references the channel_id. The CLI refuses a session
+#                   that is running a turn or has unread input; send
+#                   /cancel in the chat, then run the script again. The
+#                   main session goes last: its role is released, and given
+#                   back when the archive is refused all the same.
 #   plugin host   → prune `watched-sessions.json` entries containing the
 #                   chat OpenID, then restart the plugin so it forgets the
 #                   binding.
@@ -30,7 +31,8 @@
 # with a timestamp. To truly remove, `rm -rf` the archive dir by hand.
 # To recover, `mv` it back.
 #
-# Exit codes: 0 success, 1 usage error, 2 target not found / nothing to do.
+# Exit codes: 0 success, 1 usage error, 2 target not found, or a session was
+# not archived and the chat is still bound.
 
 set -euo pipefail
 
@@ -45,17 +47,16 @@ Usage: $0 --channel-id <feishu-channel-id> [--role auto|daemon|plugin|both]
 
   --channel-id       Required. e.g. feishu-oc_5713a942f1e8e60d34b0ca644e3478b1
   --role             auto (default): do whatever this host supports.
-                     daemon: only archive sessions + descriptor via the daemon.
+                     daemon: only archive the sessions and the chat's settings.
                      plugin: only touch ~/.cache/feishu-channel.
                      both: force daemon + plugin steps (single-host install).
   --aladuo-home      Override \$HOME/.aladuo (daemon host root).
   --plugin-cache     Override \$HOME/.cache/feishu-channel (plugin host root).
-  --keep-descriptor  Legacy flag, kept for compatibility. session.archive
-                     currently archives the descriptor along with the
-                     session; a future flag on the RPC could restore
-                     opt-in descriptor retention. For now, passing this
-                     flag produces a warning and proceeds without
-                     descriptor-specific behavior.
+  --keep-descriptor  Archive the sessions and leave the chat bound: the next
+                     message starts a new session under the same settings.
+                     The main session is left alone; use /clear there.
+                     Needs duoduo 0.10.0; an older daemon archives the
+                     settings together with the session.
   --duoduo-bin       Path to the duoduo CLI (default: whichever \`duoduo\`
                      is first on PATH). Useful when you have multiple
                      installs (e.g. \`~/.duoduo-manager/bin/duoduo\`).
@@ -64,9 +65,10 @@ Usage: $0 --channel-id <feishu-channel-id> [--role auto|daemon|plugin|both]
 Daemon host actions:
   1. Scan \$ALADUO_HOME/var/sessions/*/state.json for entries whose
      source_channel_id matches the channel_id.
-  2. For each match, run \`duoduo session archive <session_key>\` — the
-     daemon archives the session dir, ingress snapshots, outbox records,
-     and the channel descriptor in one atomic RPC.
+  2. For each match, run \`duoduo session archive <session_key>\`: the
+     session dir, ingress snapshots and outbox records.
+  3. When every one is archived, move var/channels/<channel_id> (settings and
+     message log) to var/channels-archive/<channel_id>.<timestamp>.
 
 Plugin host actions:
   1. Remove entries matching the channel_id from watched-sessions.json.
@@ -102,6 +104,9 @@ if [ -z "$CHANNEL_ID" ]; then
   usage >&2
   exit 1
 fi
+case "$CHANNEL_ID" in
+  *[!A-Za-z0-9_-]*) echo "error: not a channel id: $CHANNEL_ID" >&2; exit 1 ;;
+esac
 case "$ROLE" in
   auto|daemon|plugin|both) ;;
   *) echo "error: --role must be auto|daemon|plugin|both" >&2; exit 1 ;;
@@ -117,18 +122,21 @@ if [ -z "$DUODUO_BIN" ]; then
   fi
 fi
 
-if [ "$KEEP_DESCRIPTOR" -eq 1 ]; then
-  echo "[reset-feishu-session] warning: --keep-descriptor is a no-op with session.archive." >&2
-fi
-
 log() { echo "[reset-feishu-session] $*"; }
 
-run() {
-  if [ "$DRY_RUN" -eq 1 ]; then
-    echo "[dry-run] $*"
-  else
-    eval "$*"
+# Archives the main session: its role has to be released first, which only the
+# owner's terminal or that session itself may do.
+archive_main() {
+  local key="$1"
+  log "$key is the main session; releasing the role first"
+  "$DUODUO_BIN" session alias "$key" --clear || return 1
+  if "$DUODUO_BIN" session archive "$key"; then
+    return 0
   fi
+  log "not archived; giving the main role back"
+  "$DUODUO_BIN" session alias "$key" main ||
+    log "FAILED: run '$DUODUO_BIN session alias $key main' in your own terminal"
+  return 1
 }
 
 has_daemon_state() { [ -d "$ALADUO_HOME/var/sessions" ]; }
@@ -164,6 +172,8 @@ if [ "$do_daemon" -eq 1 ]; then
   fi
 
   SESSIONS_DIR="$ALADUO_HOME/var/sessions"
+  FAILED=0
+  MAIN_KEYS=""
 
   log "scanning $SESSIONS_DIR for state.json referencing channel_id=$CHANNEL_ID"
 
@@ -175,9 +185,6 @@ if [ "$do_daemon" -eq 1 ]; then
 
   if [ ! -s "$HITS_FILE" ]; then
     log "no session state.json under $SESSIONS_DIR references $CHANNEL_ID"
-    log "nothing to archive on the daemon host (descriptor, if any, will"
-    log "be left in place — it is archived by session.archive together"
-    log "with an owning session)."
     rm -f "$HITS_FILE"
   else
     # Extract session_keys before invoking the RPC so one stuck session
@@ -207,15 +214,61 @@ if [ "$do_daemon" -eq 1 ]; then
       if [ "$DRY_RUN" -eq 1 ]; then
         echo "[dry-run] $DUODUO_BIN session archive $key"
       else
-        # `duoduo session archive` exit codes: 0 archived or not_found,
-        # 2 refused (active actor or bad args), 1 daemon error.
-        if ! "$DUODUO_BIN" session archive "$key"; then
-          log "FAILED to archive $key — session may still be active."
-          log "Cancel it first (e.g. /cancel via the daemon) then retry."
+        # Exit code: 0 archived or not_found, 2 refused, 1 daemon error.
+        if OUT="$("$DUODUO_BIN" session archive "$key" 2>&1 </dev/null)"; then
+          echo "$OUT"
+        else
+          case "$OUT" in
+            *"session.archive: main"*) MAIN_KEYS="$MAIN_KEYS$key
+" ;;
+            *)
+              echo "$OUT"
+              log "FAILED to archive $key"
+              FAILED=1
+              ;;
+          esac
         fi
       fi
     done < "$KEYS_FILE"
+
+    # The main session goes last, and only when the chat is really unbound: a
+    # bound chat does not claim the role again.
+    while IFS= read -r key; do
+      [ -z "$key" ] && continue
+      if [ "$KEEP_DESCRIPTOR" -eq 1 ]; then
+        log "$key is the main session: send /clear in the chat to start it over"
+        FAILED=1
+      elif [ "$FAILED" -eq 1 ]; then
+        log "$key is the main session; left alone because another session was not archived"
+      elif ! archive_main "$key" </dev/null; then
+        log "FAILED to archive $key"
+        FAILED=1
+      fi
+    done <<EOF
+$MAIN_KEYS
+EOF
     rm -f "$KEYS_FILE"
+  fi
+
+  if [ "$FAILED" -eq 1 ]; then
+    log "not every session was archived, so this script did not move the chat's settings."
+    log "The reasons are above. For a busy session, send /cancel in the chat, then"
+    log "run this script again."
+    exit 2
+  fi
+
+  CHANNEL_DIR="$ALADUO_HOME/var/channels/$CHANNEL_ID"
+  ARCHIVED="$ALADUO_HOME/var/channels-archive/$CHANNEL_ID.$(date -u +%Y%m%dT%H%M%SZ)"
+  if [ ! -e "$CHANNEL_DIR" ]; then
+    log "no settings under $CHANNEL_DIR; the chat is not bound"
+  elif [ "$KEEP_DESCRIPTOR" -eq 1 ]; then
+    log "keeping $CHANNEL_DIR; the next message starts a new session under it"
+  elif [ "$DRY_RUN" -eq 1 ]; then
+    echo "[dry-run] mv $CHANNEL_DIR $ARCHIVED"
+  else
+    mkdir -p "$ALADUO_HOME/var/channels-archive"
+    mv "$CHANNEL_DIR" "$ARCHIVED"
+    log "chat settings moved to $ARCHIVED"
   fi
 fi
 

@@ -137,11 +137,12 @@ restarts the daemon, then starts each instance that was running; stopped ones
 stay stopped. A manual package install (`duoduo channel install …`) needs a
 `stop` + `start` per running instance, like the default one.
 
-To reset one chat of a named instance, archive its session
+To reset one chat of a named instance, run the reset script with
+`--channel-id feishu-<name>-<chat_id>` and
+`--plugin-cache <runtime_dir>/plugins/channels/feishu/instances/<name>/cache`,
+then stop + start the instance. Archiving its session alone
 (`duoduo session archive lark-<name>:<chat>:…`, key from
-`duoduo session list`) and stop + start the instance. The reset script also
-works for a named instance with `--channel-id feishu-<name>-<chat_id>` and
-`--plugin-cache <runtime_dir>/plugins/channels/feishu/instances/<name>/cache`.
+`duoduo session list`) starts the conversation over and keeps the chat bound.
 
 ## Situations
 

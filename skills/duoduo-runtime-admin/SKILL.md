@@ -282,7 +282,8 @@ external script — one entry point):
   <target> [<level>|reset]` (0.8.0+) — inspect or set a channel session's
   model / reasoning effort from the CLI, same knobs as in-chat `/model` and
   `/effort`, without entering the session's chat. Channel sessions only.
-- `duoduo session archive <key>` — move (never delete) a session's artifacts.
+- `duoduo session archive <key>` — move (never delete) a session's artifacts;
+  its chat keeps its settings, and the main session is refused.
 
 **The main session** is the channel session aliased `main`: the fallback sink for job outcomes, Notify `main`, forwarded chats and setup-card requests.
 To find, set or move it, or resolve two sessions aliased `main`, read

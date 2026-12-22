@@ -73,8 +73,9 @@ duoduo session alias <main_key> --clear      # leave the role empty
 ```
 
 `--move` is only valid with the name `main`. Renaming the holder to another
-name also clears the role. Archiving the main session leaves the role empty;
-fallbacks then behave as if there were no main.
+name also clears the role; fallbacks then behave as if there were no main.
+`duoduo session archive` refuses the main session (0.10.0), so archiving never
+leaves the role empty.
 
 If the owner's own terminal is refused with a note that duoduo "could not tell
 whether this command runs inside a session", the daemon was not started with
