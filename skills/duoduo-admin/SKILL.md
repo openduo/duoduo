@@ -152,12 +152,15 @@ bare `duoduo` interactive use works without any of them.
   `DISABLE_ADAPTIVE=1 DISABLE_THINKING=1 DISABLE_INTERLEAVED_THINKING=1 MAX_THINKING_TOKENS=0`
   in `~/.config/duoduo/.env` as the common workaround.
 - **`duoduo session archive <session_key>`** moves a session directory,
-  ingress snapshots, matching outbox records and its channel directory
-  to `var/<kind>-archive/`. If a previous archive exists, check the
-  timestamped entries before restoring. The reported session path can
-  still point to the older copy.
-  A live actor or pending input can block archival. Let queued
-  work finish or use `/cancel` for a running turn you intend to stop.
+  ingress snapshots and matching outbox records to `var/<kind>-archive/`.
+  Nothing is deleted. The chat keeps its settings, and its next message
+  starts a new session (before 0.10.0 the settings were archived too).
+  If a previous archive exists, check the timestamped entries before
+  restoring; if the session has started over since, move its new directory
+  aside first.
+  It refuses the main session (`main`: use `/clear`, or give the role to
+  another session first) and one that is running a turn or has unread input
+  (`active`: let queued work finish, or `/cancel` a turn you intend to stop).
   If the native daemon reports that a link target would change, keep
   the original session in place. Check the session directory, its
   `state.json` and the archive location for links that depend on a path
@@ -170,8 +173,8 @@ bare `duoduo` interactive use works without any of them.
   delete sent and failed records and the replay log. Older TypeScript
   daemons can do this even while a broken link remains. Both keep
   pending replies.
-  Use this command to retire a stale dashboard session after a channel
-  reset or to start fresh in one session. The
+  Use this command to retire a stale dashboard session or to start one
+  session afresh without touching the rest of the runtime. The
   `reset-feishu-session.sh` script in `duoduo-channel-admin` drives
   this CLI; read that script as a worked example if you need to
   batch-archive per channel.

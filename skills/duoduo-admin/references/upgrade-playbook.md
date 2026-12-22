@@ -855,6 +855,18 @@ node files git already tracks and leaves the commit to the
 `memory-committer` partition. Recovery: `duoduo-runtime-admin` →
 `references/memory-cli.md`.
 
+## Archiving and `/setup` (0.10 onward)
+
+No action is needed; tell the user what differs:
+
+- `duoduo session archive` leaves the chat's settings in place, so the next
+  message starts a new session instead of asking for setup. It refuses the main
+  session. To unbind a Feishu chat, use the reset script of
+  `duoduo-channel-admin`; the copy shipped before 0.10 does not move the
+  settings on a 0.10 daemon, so update the skill with duoduo.
+- `/setup` in a bound group can change the project and the runtime, not only
+  the mention rule. The kernel and the Feishu channel must be upgraded together.
+
 ## Local management on native daemon builds (0.10 onward)
 
 Check whether any clients manage this host through its optional TCP

@@ -113,10 +113,11 @@ bash scripts/reset-feishu-session.sh --channel-id feishu-<chat_id>
 duoduo channel feishu stop && duoduo channel feishu start
 ```
 
-The script calls `duoduo session archive <session_key>` for every
-session that references the channel. That RPC moves the session dir +
-ingress + outbox records + channel descriptor under
-`var/<kind>-archive/` (timestamped, reversible via `mv`). The plugin
+The script archives every session that references the channel, then moves
+the chat's settings and message log; all of it goes under
+`var/<kind>-archive/` (reversible via `mv`). To start only the
+conversation over, use `/clear`; to retire one session and keep the chat's
+settings, `duoduo session archive <session_key>`. The plugin
 restart is mandatory — it caches subscription state in memory.
 
 Read [references/reset-feishu-session.md](references/reset-feishu-session.md)

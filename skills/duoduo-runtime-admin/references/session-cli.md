@@ -247,9 +247,20 @@ duoduo session archive <session_key>
 ```
 
 Moves the session's artifacts into `var/<kind>-archive/` — nothing is deleted.
-Recover by `mv`-ing the archived directory back. Refuses while an actor is live
-(`active`, exit 2) — cancel the running turn first. Archive does NOT cancel a
-running turn; it only moves files.
+The chat keeps its settings (workspace, runtime, mention rule), so its next
+message starts a new session under them. What goes with the session: the
+conversation, its alias, its `/model` and `/effort` choices. Its reminders are
+lost when they fall due unless the chat has started over by then; a Notify to it
+is `not_found` until then. Jobs it owns keep running.
+
+| Refused (exit 2) | What to do |
+| --- | --- |
+| `main` | It is the main session. To start over in it, send `/clear` there. To retire it, make another session main first (`duoduo session alias <session_key> main --move`), or clear the alias to have no main session. |
+| `active` | A turn is running or input is unread. `/cancel` it first; archive never cancels a turn. |
+
+Recover by `mv`-ing the archived directory back. If the chat has started over
+since, move its new directory aside first. Before 0.10.0 archive also took the
+chat's settings with it, and accepted the main session.
 
 ## Output discipline (for agents)
 
