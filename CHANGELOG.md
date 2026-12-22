@@ -2,6 +2,128 @@
 
 All notable changes to this project will be documented here.
 
+## [v0.10.0] - 2026-12-22
+
+The first release whose daemon is a native Rust kernel. The TypeScript daemon
+is gone. The `duoduo` command, the terminal chat, the channel plugins, and
+your sessions, jobs and files on disk carry over. A message you send while a
+turn is running now reaches that turn even when a system event started it,
+and there is a new operator console, `duoduo console`.
+
+Upgrading means reinstalling core (0.10.0), protocol (0.10.0) and the Feishu
+channel (0.10.0), then restarting the daemon and every Feishu instance.
+Upgrade the daemon and the Feishu channel together. The ACP channel stays at
+0.8.5 and the macOS launcher package stays at 0.1.0. Core now installs one
+matching kernel package for the host, and that package brings Claude Code
+2.1.354 (platform package of agent SDK `^0.3.354`).
+
+### Upgrade notes
+
+- **Supported platforms.** macOS 11 or later on Apple Silicon with arm64 Node,
+  and Linux x64 or arm64 with glibc 2.35 or newer, or musl. **Intel Macs
+  (including Node under Rosetta) and Windows are not supported**; stay on
+  v0.9.1 there. Node is still required for the CLI and the channel plugins.
+- **Keep optional dependencies enabled** when you install. The kernel is one.
+- **Upgrade floor: 0.8.0.** An install older than 0.8.0 must first upgrade to
+  v0.9.0 and boot it once.
+- **Pi is no longer bundled.** If you use the `pi` runtime, install the Pi CLI
+  yourself and check that `pi --version` works on the daemon's PATH before
+  you upgrade. Without it Pi is not offered, and existing Pi sessions refuse
+  their turns until it is there. Pi uses your own providers, settings and
+  extensions.
+- **If the old daemon died abruptly**, the new one refuses to start and names
+  `run/locks/daemon-writer.json` and `run/daemon.sock` under the runtime
+  directory. Confirm that no daemon is still running and that no supervisor
+  is about to start one, then remove those two files by hand. A clean restart
+  leaves nothing to remove.
+- **Restart once more on macOS.** When v0.9.x runs the upgrade, launchd keeps
+  starting the daemon through Node. Run `duoduo daemon restart` once with the
+  new CLI to have launchd start the kernel directly. If your privacy grants
+  were given to Node rather than to DuoDuo.app, grant them again.
+- **The remote management listener is gone.** `ALADUO_DAEMON_HOST` and
+  `ALADUO_REMOTE_PORT` are ignored with a warning, and `duoduo daemon token
+  new` no longer exists. Manage a host from the host itself (SSH works).
+  Clients that reach a daemon through that listener lose the connection.
+  Local channels and `duoduo dashboard share` are not affected.
+- **If you reach Claude through a proxy** with `ANTHROPIC_AUTH_TOKEN` and a
+  custom `ANTHROPIC_BASE_URL`: Claude Code 2.1.353 and later no longer send
+  the token as `x-api-key` as well. If your proxy answers 401, set
+  `ANTHROPIC_API_KEY`, `apiKeyHelper` or a custom header.
+- **For channel plugin authors.** `@openduo/protocol` 0.10.0 removes
+  `JobCreateParams`, `isJobCreateParams`, the `job.create` RPC and the
+  `sdk_debug` and `log_*` fields of `system.config` (`log_level` stays). It
+  adds the `session.input_taken` notification, the `main` refusal reason of
+  `session.archive`, and an optional `interjection_note` on
+  `channel.ingress`.
+
+### Behaviour changes
+
+- **A person's message joins the running turn**, also when a notification or
+  other system event started that turn. Before, it waited until that turn had
+  finished. The reply is then addressed to the person. Images and files come
+  along. A `Skip` issued while the model may not have read the message is
+  refused once, so the message is not dropped.
+- **Archive keeps a chat's settings.** `duoduo session archive` and
+  `/archive` no longer move the chat's project, runtime, mention rule or
+  group history. The next message starts a new session in the same chat
+  instead of showing a setup card. The main session is refused; use `/clear`
+  to start it over. To unbind a Feishu chat, use the reset script of the
+  `duoduo-channel-admin` skill, and update the skill with duoduo.
+- **An interrupted one-shot job stays stopped**, even with unread
+  notifications; those go back to their senders.
+- **Claude Code 2.1.354.** Opus 5.6 and Sonnet 5.6 are now the default Opus
+  and Sonnet models on most plans and providers, and they start at medium
+  effort. A session with no model set can move to them, and an effort or
+  auto-compact window saved for 5.5 does not carry over. Set the model or
+  effort explicitly to keep what you had.
+- **The packaged Claude Code is the default.** A separately installed
+  `claude` is used only when `CLAUDE_CODE_EXECUTABLE` selects it, and a broken
+  value there makes Claude unavailable.
+
+### Removed
+
+A value left in `.env` is ignored.
+
+- `ALADUO_LOG_RUNNER_TOOL_EVENTS`, `ALADUO_LOG_RUNNER_THOUGHT_CHUNKS`,
+  `ALADUO_LOG_SESSION_LIFECYCLE` and `ALADUO_SDK_DEBUG`. Tool calls and
+  results are still in the event log (`duoduo spine cat`).
+- `ALADUO_DAEMON_HOST`, `ALADUO_REMOTE_PORT` and `duoduo daemon token new`
+  (see Upgrade notes). A client of an older daemon can still use
+  `ALADUO_DAEMON_URL` and `ALADUO_DAEMON_TOKEN`.
+
+### New
+
+- **Operator console: `duoduo console`.** A terminal view of the whole host:
+  switch between sessions, watch one and send it a note, read jobs, history,
+  prompts, the memory board and usage, and answer questions that sessions ask
+  you. Sessions reach you with `duoduo channel cli send`. Pictures are drawn
+  in terminals that support the Kitty graphics protocol. Plain `duoduo` still
+  opens the same chat as before.
+- **Answer at once on Feishu.** When a person's message joins a running turn,
+  the session can answer it immediately with `duoduo channel feishu send` and
+  go on with its work. A codex session needs
+  `ALADUO_CODEX_SANDBOX=danger-full-access` for `send` and `ask`.
+- **A notification reaches a running job.** It joins the job's current turn
+  instead of waiting for the next run.
+- **`/setup` in a configured Feishu group** shows the full card with the
+  current project, runtime and mention rule preselected, so you can change
+  any of them.
+- **Subscription quota: `duoduo usage quota`** shows current use and reset
+  times per window for Claude and Codex, from what the runtimes report.
+
+### Fixes
+
+- A session that was idle but still had its process running could not be
+  archived without cancelling it first.
+- The CLI printed nothing and exited successfully when a parent directory of
+  the install path was a symlink.
+- Claude sessions no longer send extra token-counting requests to measure
+  context size after a turn.
+- Pressing Start on the Feishu setup card without touching the runtime
+  dropdown was refused for Antigravity.
+- With no usable runtime, the Feishu setup card now says so instead of
+  offering all of them.
+
 ## [v0.9.1] - 2026-12-14
 
 A maintenance release. It fixes several ways a message could be lost or
