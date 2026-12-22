@@ -58,11 +58,13 @@ anyway (`y` / `n`).
 open `/jobs`, select the running row and press `x`, then `y`.
 
 **Change a job or a reminder.** The console only reads them. Tell the session
-that owns it what should change; press Enter on the row in `/jobs` to go there.
+that owns it what should change; press Enter on a job in `/jobs` to go there.
+Enter on a reminder shows its full text, and `g` goes to the session that owns it.
 
 **Attach a file.** Paste its path into the input.
 
-**See pictures.** They are drawn inline in Rex, kitty and Ghostty. Any other
+**See pictures.** Pictures in messages, and the ones a session sends as
+attachments, are drawn inline in Rex, kitty and Ghostty. Any other
 terminal, and any terminal inside tmux, shows the file name instead.
 
 **Archive a session.** `/archive` acts on the session in front and asks twice:
@@ -78,7 +80,7 @@ Typing `/` lists them.
 | Command | What it does |
 | --- | --- |
 | `/sessions` | list sessions and switch |
-| `/inbox` | messages sessions sent to you; Enter opens one, `g` goes to the sender |
+| `/inbox` | messages sessions sent to you; Enter opens one, `g` goes to the sender, `r` marks it read, `R` marks all read. A message already shown in its own conversation counts as read |
 | `/jobs` | jobs and reminders of this session; Tab shows every session's |
 | `/history` | this session's past in a pager |
 | `/model`, `/effort` | pick a model or effort; `/model <id>` and `/effort <level>` also work |
@@ -105,7 +107,7 @@ Typing `/` lists them.
 | Ctrl+G | edit the input in `$VISUAL` or `$EDITOR` |
 | Tab on an empty input | focus jobs, reminders and inbox on the status line; arrows move, Enter opens |
 | Space, `/` in a pager | page down, search |
-| Esc | close a view |
+| Esc | go back to the list, or close a view |
 
 ## Messages from sessions
 
