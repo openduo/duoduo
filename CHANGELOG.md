@@ -31,11 +31,13 @@ matching kernel package for the host, and that package brings Claude Code
   you upgrade. Without it Pi is not offered, and existing Pi sessions refuse
   their turns until it is there. Pi uses your own providers, settings and
   extensions.
-- **If the old daemon died abruptly**, the new one refuses to start and names
-  `run/locks/daemon-writer.json` and `run/daemon.sock` under the runtime
-  directory. Confirm that no daemon is still running and that no supervisor
-  is about to start one, then remove those two files by hand. A clean restart
-  leaves nothing to remove.
+- **A killed old daemon no longer blocks the new one in an upgrade.** A 0.9
+  daemon that is killed while it stops leaves its lock and socket behind; the
+  upgrade and `duoduo daemon start` / `restart` remove them once that daemon
+  is gone. If the new daemon still refuses to start and names
+  `run/locks/daemon-writer.json` and `run/daemon.sock`, confirm that no
+  daemon is running and no supervisor is about to start one, then remove the
+  two files by hand.
 - **Restart once more on macOS.** When v0.9.x runs the upgrade, launchd keeps
   starting the daemon through Node. Run `duoduo daemon restart` once with the
   new CLI to have launchd start the kernel directly. If your privacy grants
