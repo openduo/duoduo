@@ -1,6 +1,6 @@
 ---
 name: duoduo-admin
-description: "Explain and manage a host-mode duoduo installation after onboarding. Use when the user asks how duoduo works, how stdio/daemon/channel/session fit together, where duoduo stores config and state, how to inspect current setup, how to upgrade duoduo itself, where something lives on disk (kernel_dir, runtime_dir, .env, descriptor.md), how to archive or recover a specific session (`duoduo session archive`, sessions-archive directory, restoring an archived session), or for broad 'configure duoduo' / 'fix my duoduo' requests that haven't narrowed to a specific channel or runtime setting yet. Also trigger for Chinese: 帮我理解 duoduo, duoduo 是怎么工作的, 看看我现在的 duoduo 配置, 帮我管理 duoduo, 升级 duoduo, 升级要注意什么, duoduo 哪个路径存什么, 归档 session, 删掉 session, 恢复归档 session."
+description: "Explain and manage a host-mode duoduo installation after onboarding. Use when the user asks how duoduo works, how stdio/daemon/channel/session fit together, where duoduo stores config and state, how to inspect current setup, how to upgrade duoduo itself, look at or control duoduo from a terminal (`duoduo console`), where something lives on disk (kernel_dir, runtime_dir, .env, descriptor.md), how to archive or recover a specific session (`duoduo session archive`, sessions-archive directory, restoring an archived session), or for broad 'configure duoduo' / 'fix my duoduo' requests that haven't narrowed to a specific channel or runtime setting yet. Also trigger for Chinese: 帮我理解 duoduo, duoduo 是怎么工作的, 看看我现在的 duoduo 配置, 帮我管理 duoduo, 在终端里看多多, 升级 duoduo, 升级要注意什么, duoduo 哪个路径存什么, 归档 session, 删掉 session, 恢复归档 session."
 ---
 
 # Duoduo Admin
@@ -24,6 +24,10 @@ mental model of duoduo.
 Keep the explanation concrete and filesystem-first.
 
 - `stdio` is the default direct operator surface after onboarding.
+- `duoduo console` (0.10+) is a second terminal surface: switch between and
+  watch sessions, send them notes, read jobs, history and usage. When the user
+  wants to look at, talk to or control duoduo from a terminal, read
+  [references/console.md](references/console.md).
 - `duoduo daemon ...` manages the long-lived runtime process.
 - `duoduo channel ...` manages installable external channel plugins.
 - `~/.config/duoduo/.env` is the persistent host-mode settings file.

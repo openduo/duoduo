@@ -12,6 +12,7 @@ card behavior, owner DM, `/setup` routing, 200340 errors, reset, or any
 - v0.5 `/setup` routing matrix (owner DM / secondary DM / group)
 - Owner DM contract (auto-spawn, automatic `main` claim)
 - A second app, forwarding chats, `send` (separate references)
+- A message sent while a turn runs
 - `FEISHU_BOT_OWNER` + security hygiene
 - 200340 error triage
 - Reset a bound channel (when descriptor or session is stale)
@@ -344,6 +345,31 @@ not hidden.
 
 There is no scroll or max-height option on Feishu's collapsible panel; a long
 turn expands to its full step list. This is deliberate.
+
+## A message sent while a turn runs
+
+From 0.10 (daemon and Feishu channel both), a person's message sent while the
+chat's session is working joins that turn, whether a person or a system event
+started it. The session need not finish first to answer. For a question it can
+answer now, it sends the answer at once and goes on with the work:
+
+```bash
+duoduo channel feishu send [--instance <name>] --chat <chat_id> --reply-to <om_…> --text '<answer>'
+```
+
+- The channel supplies this command, with the ids filled in, on the line before
+  the message. Use it as given. `--instance` appears for a named instance.
+- The sent answer is already in the chat: leave it out of the final message.
+  The result of the work still goes in the final message as usual. If nothing
+  else is owed, end with Skip.
+- A message that stops or changes the work is followed from the next step on;
+  no separate confirmation is sent.
+- Commands, reactions and messages from other bots get no such line.
+- A codex session needs `ALADUO_CODEX_SANDBOX=danger-full-access` in
+  `~/.config/duoduo/.env`, then a daemon restart: the default
+  `workspace-write` sandbox does not let `send` or `ask` reach the channel. The
+  setting removes the sandbox for every codex session on the host, so ask the
+  owner before changing it.
 
 ## Stale card defense
 

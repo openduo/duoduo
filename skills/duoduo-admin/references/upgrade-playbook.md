@@ -114,6 +114,11 @@ upgrade fail. If the old daemon still answers, the command can exit
 successfully with a restart warning. An intentionally stopped daemon stays
 stopped. For a detached upgrade, check the worker log for the result.
 
+On macOS, when a 0.9.x CLI runs the upgrade, launchd keeps starting the
+daemon through Node. After the daemon is healthy, run
+`duoduo daemon restart -r "start the kernel directly"` once with the new CLI.
+Upgrade the Feishu channel together with the daemon.
+
 If validation fails, leave the running daemon alone and restore the
 matching packages. To roll back after a switch, stop the new daemon,
 restore the previous CLI package and its dependencies in the same prefix,

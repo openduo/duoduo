@@ -50,6 +50,10 @@ matches the request to avoid polluting context with unrelated detail.
   bot in its own chat or @ a person so they are notified → the same
   reference, section "Message another bot or mention someone in your own
   chat": `send --at`, a raw `--reply-to`.
+- **A message sent while a turn runs** — a person wrote while the session was
+  working, or `send` / `ask` fails from a codex session → read
+  [references/feishu.md](references/feishu.md), section "A message sent while
+  a turn runs".
 - **Asking someone in a chat** — a session needs a person in a forwarded chat
   or in its own chat to choose, approve or answer before it can go on → the
   same reference, section "Ask someone in a chat": `ask`, `--who`, approvals,

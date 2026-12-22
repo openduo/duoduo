@@ -51,16 +51,12 @@ binary or env from your shell.
 ## Common Keys
 
 - `ALADUO_LOG_LEVEL`
-- `ALADUO_LOG_RUNNER_THOUGHT_CHUNKS`
-- `ALADUO_LOG_SESSION_LIFECYCLE`
 - `ALADUO_TELEMETRY_ENABLED`
-- `ALADUO_LOG_RUNNER_TOOL_EVENTS`: off by default. When off, the daemon log does
-  not carry a line per `tool_use` / `tool_result`. **This is not a loss of the
-  record** — the Spine already stores both as `agent.tool_use` /
-  `agent.tool_result` with more detail than the log line had (the tool input and
-  the result summary). Read them with `duoduo spine cat` / `duoduo spine show`,
-  which also folds each call and its result into one entry. Turn the flag on only
-  to see `ephemeral` tool calls, which are the one shape the Spine skips.
+- `ALADUO_LOG_RUNNER_TOOL_EVENTS`, `ALADUO_LOG_RUNNER_THOUGHT_CHUNKS` and
+  `ALADUO_LOG_SESSION_LIFECYCLE`: removed in 0.10, a leftover value has no
+  effect there. For tool calls and results, read the Spine with
+  `duoduo spine cat` / `duoduo spine show`, which folds each call and its
+  result into one entry.
 - Per-drain timings are persisted in the usage ledger and read with the
   `usage.get` RPC (`perf` block). The `ALADUO_LOG_LATENCY_STAGES` stage log
   lines were removed in 0.9.1; a leftover value has no effect.

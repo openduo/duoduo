@@ -136,6 +136,8 @@ rebuilt.
 - `workspace-write` sandbox blocks network access, including localhost. Use
   `ALADUO_CODEX_SANDBOX=danger-full-access` only when the user explicitly needs
   networked commands from Codex.
+  `duoduo channel feishu send` and `ask` need this too: the default sandbox
+  does not let them reach the Feishu channel.
 - Codex has no per-tool allow/deny lists like Claude's `allowedTools`; duoduo's
   per-tool restrictions are ignored on the codex runtime. The built-in surface
   can only be trimmed per family via the `~/.codex/config.toml` gates above,
