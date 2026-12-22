@@ -60,9 +60,10 @@ open `/jobs`, select the running row and press `x`, then `y`.
 **Change a job or a reminder.** The console only reads them. Tell the session
 that owns it what should change; press Enter on the row in `/jobs` to go there.
 
-**Attach a file.** Paste its path into the input. A terminal that supports the
-Kitty graphics protocol, including its Unicode placeholders (Kitty is one),
-also shows pictures inline. Other terminals show text only.
+**Attach a file.** Paste its path into the input.
+
+**See pictures.** They are drawn inline in Rex, kitty and Ghostty. Any other
+terminal, and any terminal inside tmux, shows the file name instead.
 
 **Archive a session.** `/archive` acts on the session in front and asks twice:
 first `y` / `n`, then the session's name typed in full (the word `archive` for
@@ -119,7 +120,9 @@ duoduo channel cli send --text "Ship it today?" --option yes --option no
 With `--option` it is a question card: the owner selects with Up / Down and
 Enter, or submits the option's number. The choice returns to the asking session
 as a notification, so end the turn after asking. The command is refused from a
-plain terminal, because the answer has to return to a session.
+plain terminal, because the answer has to return to a session. A codex session
+needs `ALADUO_CODEX_SANDBOX=danger-full-access`: the default sandbox blocks the
+write to the runtime directory.
 
 ## When something looks wrong
 

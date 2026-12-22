@@ -97,12 +97,13 @@ A value left in `.env` is ignored.
   switch between sessions, watch one and send it a note, read jobs, history,
   prompts, the memory board and usage, and answer questions that sessions ask
   you. Sessions reach you with `duoduo channel cli send`. Pictures are drawn
-  in terminals that support the Kitty graphics protocol. Plain `duoduo` still
-  opens the same chat as before.
+  in Rex, kitty and Ghostty; other terminals show the file name. Plain
+  `duoduo` still opens the same chat as before.
 - **Answer at once on Feishu.** When a person's message joins a running turn,
   the session can answer it immediately with `duoduo channel feishu send` and
   go on with its work. A codex session needs
-  `ALADUO_CODEX_SANDBOX=danger-full-access` for `send` and `ask`.
+  `ALADUO_CODEX_SANDBOX=danger-full-access` for `send` and `ask`, and for
+  `duoduo channel cli send`.
 - **A notification reaches a running job.** It joins the job's current turn
   instead of waiting for the next run.
 - **`/setup` in a configured Feishu group** shows the full card with the
