@@ -2,7 +2,7 @@
 
 All notable changes to this project will be documented here.
 
-## [v0.10.0] - 2026-12-22
+## [v0.10.0] - 2026-12-23
 
 The first release whose daemon is a native Rust kernel. The TypeScript daemon
 is gone. The `duoduo` command, the terminal chat, the channel plugins, and
@@ -98,9 +98,17 @@ A value left in `.env` is ignored.
 - **Operator console: `duoduo console`.** A terminal view of the whole host:
   switch between sessions, watch one and send it a note, read jobs, history,
   prompts, the memory board and usage, and answer questions that sessions ask
-  you. Sessions reach you with `duoduo channel cli send`. Pictures are drawn
-  in Rex, kitty and Ghostty; other terminals show the file name. Plain
-  `duoduo` still opens the same chat as before.
+  you. Sessions reach you with `duoduo channel cli send`, and an inbox keeps
+  what you have not read. What you type stands out in teal, and a person's
+  line has a band that follows your terminal's background. Pictures, also the
+  ones a session attaches, are drawn in Rex, kitty and Ghostty; other
+  terminals show the file name. Plain `duoduo` still opens the same chat as
+  before.
+- **Coming from 0.10.0-rc.1:** the console now shows a question's full text,
+  marks a message read when you have seen it (`r` and `R` in the inbox do it
+  by hand), goes back one view on Esc, and lists reminders with a page to read
+  each. Install the Feishu channel again with
+  `duoduo channel install @openduo/channel-feishu@0.10.0`.
 - **Answer at once on Feishu.** When a person's message joins a running turn,
   the session can answer it immediately with `duoduo channel feishu send` and
   go on with its work. A codex session needs

@@ -106,7 +106,7 @@ On first run, an interactive wizard walks through model configuration and direct
 duoduo runs the daemon directly on your machine (host mode). State lives in
 host directories you choose during onboarding.
 
-Upgrading from v0.9 or earlier? Read the [v0.10.0 upgrade notes](CHANGELOG.md#v0100---2026-12-22) first.
+Upgrading from v0.9 or earlier? Read the [v0.10.0 upgrade notes](CHANGELOG.md#v0100---2026-12-23) first.
 
 ## Channel Plugins
 
