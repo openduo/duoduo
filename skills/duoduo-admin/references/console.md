@@ -48,6 +48,12 @@ list opens on recently active sessions; Tab shows all of them. The status line
 says `watching`, the history is replayed and live output follows. `/sessions`
 again takes you back.
 
+**Read a Feishu chat.** `‹` marks a message from the chat, and the unread
+messages before the one that woke the session are shown above it. `→` marks
+what the session sent with `duoduo channel feishu send`, also into another
+chat. A person whose name the channel could not find appears as a shortened
+id such as `ou_0a..899`.
+
 **Say something to a watched session.** Type and press Enter. It is delivered
 as a notification (the input mark is `»`), not as a chat message on that
 session's channel. A running job takes it into its current turn. If the
