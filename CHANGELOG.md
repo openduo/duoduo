@@ -137,6 +137,9 @@ A value left in `.env` is ignored.
   dropdown was refused for Antigravity.
 - With no usable runtime, the Feishu setup card now says so instead of
   offering all of them.
+- Resuming a long Codex conversation no longer loads its whole history into the
+  daemon. The turn starts sooner and the daemon uses far less memory; the model
+  still gets the full context.
 
 ## [v0.9.1] - 2026-12-14
 
