@@ -107,7 +107,10 @@ A value left in `.env` is ignored.
 - **Coming from 0.10.0-rc.1:** the console now shows a question's full text,
   marks a message read when you have seen it (`r` and `R` in the inbox do it
   by hand), goes back one view on Esc, lists reminders with a page to read
-  each, and shows both sides of a Feishu chat. Install the Feishu channel again with
+  each, and shows both sides of a Feishu chat. The daemon no longer stops
+  answering for seconds, on a host with tens of thousands of stored replies,
+  while a channel reconnects, a session is archived or the periodic
+  clean-up runs. Install the Feishu channel again with
   `duoduo channel install @openduo/channel-feishu@0.10.0`.
 - **Answer at once on Feishu.** When a person's message joins a running turn,
   the session can answer it immediately with `duoduo channel feishu send` and
