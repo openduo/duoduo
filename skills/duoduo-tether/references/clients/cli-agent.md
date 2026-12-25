@@ -3,7 +3,7 @@
 For any agent that can run a shell command. It connects through `duoduo-tether`, the client command
 line in the `@openduo/channel-tether` package (0.2.1 or later): one connection, one credential, no
 MCP client. `duoduo-tether help` lists its commands, options and exit codes; have the agent run it
-first rather than repeating it here. Wake: `duoduo-tether listen`. With it, Claude Code or Codex can
+first rather than repeating it here. For another duoduo host, use `duoduo-peer.md` instead. Wake: `duoduo-tether listen`. With it, Claude Code or Codex can
 also execute tasks duoduo's sessions delegate by mail.
 
 Contents:
@@ -28,7 +28,7 @@ or gateway route must meet `routes/setup.md`, Requirements of every route.
 1. Paste the handoff prompt (section 5) into the agent. The agent installs the command if needed and
    runs `duoduo-tether login https://<host name> --name <name>`.
 2. Open the URL `login` prints (or the browser it opens), check the page says the client is built
-   into this duoduo, approve with the passkey, and keep the name duoduo suggested.
+   into this duoduo, pick **Everything it asks for**, approve with the passkey, and keep the name duoduo suggested.
 
 **Approving on another device** (the agent runs on a server, a VM, a remote session): that device's
 browser fails to load the `http://127.0.0.1:<port>/callback?...` address. The owner copies it from

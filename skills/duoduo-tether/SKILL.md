@@ -1,6 +1,6 @@
 ---
 name: duoduo-tether
-description: "Connect one of the owner's other AI assistants to duoduo through the tether channel, an MCP server behind passkey approval: ChatGPT or Dots, Grok Bot, Cursor, a self-built agent, or Claude Code and Codex through the duoduo-tether CLI. Use when the owner wants to connect an assistant, make this host reachable for one (gateway, tunnel, Funnel, fixed IP, Worker relay), let an assistant execute tasks duoduo delegates by mail, revoke a connection, or set up mail or a doorbell. Triggers: 接入 Dots / Grok, 让 ChatGPT 连上多多, MCP 连接, tether, passkey, 给多多一个公网地址."
+description: "Connect one of the owner's other AI assistants to duoduo through the tether channel, an MCP server behind passkey approval: ChatGPT or Dots, Grok Bot, Cursor, a self-built agent, Claude Code and Codex through the duoduo-tether CLI, or another duoduo host by mail only. Use when the owner wants to connect an assistant, make this host reachable for one (gateway, tunnel, Funnel, fixed IP, Worker relay), let an assistant execute tasks duoduo delegates by mail, revoke a connection, link two duoduo hosts, or set up mail or a doorbell. Triggers: 接入 Dots / Grok, 让 ChatGPT 连上多多, MCP 连接, tether, passkey, 给多多一个公网地址, 两台多多互相发信, connect two duoduo hosts."
 ---
 
 # Duoduo Tether
@@ -48,13 +48,14 @@ Each install, `.env` edit and restart needs the owner's approval. Never print a 
 
 ### 0. Which client? Pick its playbook
 
-| The owner's assistant                                                                    | Playbook                                                             | Wake                                                  |
-| ---------------------------------------------------------------------------------------- | -------------------------------------------------------------------- | ----------------------------------------------------- |
-| ChatGPT, including OpenAI's Dots                                                         | [references/clients/chatgpt.md](references/clients/chatgpt.md)       | MCP Events automation, set up by the assistant        |
-| Grok Bot                                                                                 | [references/clients/grokbot.md](references/clients/grokbot.md)       | Webhook-triggered routine, registered as a doorbell   |
-| Claude Code, Codex, Muse, or any agent that can run a shell                              | [references/clients/cli-agent.md](references/clients/cli-agent.md)   | `duoduo-tether listen`, or a loop the owner assembles |
-| Fallback: an agent that will not run the command and holds its own MCP SDK listen stream | [references/clients/sdk-listen.md](references/clients/sdk-listen.md) | `subscriptions/listen` process, its exit is the wake  |
-| Claude apps, Cursor, another or unknown client                                           | [references/clients/generic.md](references/clients/generic.md)       | Chosen by what the client can do; possibly none       |
+| The owner's assistant                                                                    | Playbook                                                               | Wake                                                  |
+| ---------------------------------------------------------------------------------------- | ---------------------------------------------------------------------- | ----------------------------------------------------- |
+| ChatGPT, including OpenAI's Dots                                                         | [references/clients/chatgpt.md](references/clients/chatgpt.md)         | MCP Events automation, set up by the assistant        |
+| Grok Bot                                                                                 | [references/clients/grokbot.md](references/clients/grokbot.md)         | Webhook-triggered routine, registered as a doorbell   |
+| Claude Code, Codex, Muse, or any agent that can run a shell                              | [references/clients/cli-agent.md](references/clients/cli-agent.md)     | `duoduo-tether listen`, or a loop the owner assembles |
+| Another duoduo host, of this owner or someone else                                       | [references/clients/duoduo-peer.md](references/clients/duoduo-peer.md) | Its own listener notifies one of its sessions         |
+| Fallback: an agent that will not run the command and holds its own MCP SDK listen stream | [references/clients/sdk-listen.md](references/clients/sdk-listen.md)   | `subscriptions/listen` process, its exit is the wake  |
+| Claude apps, Cursor, another or unknown client                                           | [references/clients/generic.md](references/clients/generic.md)         | Chosen by what the client can do; possibly none       |
 
 Read the playbook whole now. Agree a connection name with the owner (lowercase, for example
 `dots`); it names the assistant's address `tether:<name>` everywhere after.
@@ -131,8 +132,11 @@ Before the owner approves, tell the owner:
 - Approve only a connection you started yourself, just now. The passkey approves whatever request
   is on the screen. Several products can share one client document (Cursor's serves GrokBot too),
   so the return address is what names the product.
-- Approve only your own assistants. An assistant reads duoduo's memory and event log, so another
-  person's agent (a partner's ChatGPT, someone else's duoduo) is never connected, whoever asks.
+- Pick what the connection gets; the page selects nothing in advance (channel 0.3.0 or later).
+  **Everything it asks for** is for the owner's own assistants: it reads duoduo's memory and event
+  log. **Mail only** is for another duoduo host and for anyone else's agent: it answers mail and
+  reads nothing else (`references/clients/duoduo-peer.md`). Another person's agent never gets
+  everything, whoever asks. Before 0.3.0 there is no such choice, so do not connect one.
 - Type the connection name we agreed. Every approval is a new connected assistant under the name
   typed; the name of an existing assistant of the same app replaces it, and another app's name is
   refused.

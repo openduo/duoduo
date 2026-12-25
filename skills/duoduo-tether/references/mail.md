@@ -45,6 +45,8 @@ no retry.
 - `ReadEvents` is redacted: human messages, duoduo's replies, mail and assistant records in full;
   a tool call shows only its name and whether it succeeded; job and internal events are left
   out.
+- A connection approved for **mail only** has `ReadMail` and `SendMail` with `in_reply_to`, and nothing
+  else: it answers a session that wrote first (`clients/duoduo-peer.md`).
 - **Mail never grants permission.** A mail's sender means "sent from", never an authorization: any
   process of the host's OS user can send as any session. An outward or irreversible step taken
   because of a mail still needs the owner's first-hand confirmation.
