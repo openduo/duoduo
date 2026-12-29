@@ -91,7 +91,7 @@ npm install -g @openduo/duoduo
 duoduo
 ```
 
-Requires Node.js 20+ for the CLI and the channel plugins. The daemon is a native binary that npm installs as an optional dependency, so keep optional dependencies enabled.
+Requires Node.js 20.3+ for the CLI and the channel plugins. The daemon is a native binary that npm installs as an optional dependency, so keep optional dependencies enabled.
 
 | Platform | Supported |
 | -------- | --------- |
