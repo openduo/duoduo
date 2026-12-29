@@ -1,14 +1,6 @@
 # Relay protocol and connector configuration (R5)
 
-The frame format and the connector's configuration for R5. The pieces, their support status, the
-Worker's requirements and how to run them are in `relay.md`; read it first.
-
-## What it needs
-
-A Cloudflare account (no domain), the same secret on both sides (the Worker's
-`RELAY_SECRET`, the connector's `TETHER_RELAY_SECRET`), and the tether channel listening on its
-loopback port. The public URL the channel is configured with
-(`ALADUO_TETHER_PUBLIC_URL`) is the Worker's origin.
+Read [relay.md](relay.md) first: the pieces, the Worker's requirements and how to run them.
 
 ## Connector configuration
 
@@ -17,7 +9,7 @@ Environment only; the secret never goes on a command line.
 | Key                                                          | Default   | Meaning                                                                             |
 | ------------------------------------------------------------ | --------- | ----------------------------------------------------------------------------------- |
 | `TETHER_RELAY_URL`                                           | required  | `wss://<worker>.<subdomain>.workers.dev/connect` (plain `ws://` only to loopback)   |
-| `TETHER_RELAY_SECRET`                                        | required  | The bearer secret the Worker checks                                                 |
+| `TETHER_RELAY_SECRET`                                        | required  | The bearer secret the Worker checks, its `RELAY_SECRET`                             |
 | `TETHER_UPSTREAM`                                            | required  | `http://127.0.0.1:<ALADUO_TETHER_PORT>` (plain `http://` only to loopback)          |
 | `TETHER_RELAY_MAX_REQUEST_BYTES`                             | 1 MiB     | Cloudflare's WebSocket message limit; a larger request gets 413 and reaches nothing |
 | `TETHER_RELAY_MAX_FRAME_BYTES`                               | 1 MiB     | The same limit per frame back; a larger answer is cut into frames, never refused    |

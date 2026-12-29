@@ -1,19 +1,6 @@
 # Running the ambient channel
 
-Day-to-day work after setup. Read it from `SKILL.md` "Later", or when the owner asks to restart,
-upgrade, add a room, stop, or move the channel. Each change needs the owner's yes
-(`SKILL.md` policy 4); reads do not.
-
-Contents:
-
-- Check
-- Restart
-- Upgrade
-- Add a room
-- Change the cerebellum or its token
-- Serve port taken
-- Stop and roll back
-- Move to another host
+Each change needs the owner's yes (`SKILL.md` policy 4); reads do not.
 
 ## Check
 
@@ -45,24 +32,20 @@ duoduo channel install @openduo/channel-ambient       # with the owner's yes
 duoduo channel ambient stop && duoduo channel ambient start
 ```
 
-- The install does not overwrite an existing kind config (`config/ambient.md`). If the release
-  notes say the `bridge:` block gained a key, the channel refuses to start and names the key: copy
-  it from the new package's `config/ambient.md` with the owner's yes.
-- Upgrading from a channel without device tokens (0.2.x and older) locks every phone and browser
-  out until paired. Straight after the restart, issue a link per device
-  ([devices.md](devices.md), After an upgrade). An app older than device tokens must update first.
-- If the cerebellum is run by someone else, ask first which wire version it serves. A channel
-  newer or older than the cerebellum supports halts with `cerebellum_halt`
-  `{"reason":"protocol",…}`. Channel 0.3.0 speaks wire major 2, like 0.2.0; a 0.1.x cerebellum
-  speaks 1 and must be upgraded first.
-- New kind config keys in 0.3.0 (`auth`, `pairing`, `sessions`) are optional; an existing copy
-  without them runs with the shipped defaults (pairing on, ten-minute codes).
-- 0.3.0 rewrote the kind prompt (the body of `config/ambient.md`, below the frontmatter): it follows
-  the reply surface each device reports and allows speech directions such as `[轻声]`. The install
-  keeps the existing copy, so an upgraded host still runs the old prompt. Show the owner the
-  difference; with their yes, back up the installed file and replace only its body with the
-  package's, keeping the `bridge:` block. Do it only when the cerebellum is 0.3.0 or later: an
-  older one does not remove the speech directions before synthesis and speaks them aloud.
+- Order: the cerebellum, the channel right after it, then the apps. Channel and cerebellum must speak
+  the same wire major (channel 0.3.0 speaks 2). While the majors differ the room cannot hear, and a channel
+  that was refused (`cerebellum_halt` `{"reason":"protocol",…}`) needs a restart after the
+  cerebellum is upgraded. If someone else runs the cerebellum, ask first which version it runs.
+- The install does not overwrite an existing kind config (`config/ambient.md`):
+  - A new required `bridge:` key makes the channel refuse to start and name the key: copy it from the
+    new package's `config/ambient.md` with the owner's yes. A missing key outside `bridge:` takes the
+    shipped default.
+  - The kind prompt (the body below the frontmatter) stays the old one. Show the owner the
+    difference; with their yes, back up the installed file and replace only its body with the
+    package's. The cerebellum must be 0.3.0 or later: an older one speaks directions such as `[轻声]`
+    aloud.
+- From 0.2.x, every phone and browser is locked out until it is paired. Right after the restart, issue a
+  link for each ([devices.md](devices.md)).
 
 ## Add a room
 

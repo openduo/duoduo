@@ -1,198 +1,99 @@
-# Runtime Settings
+# Runtime settings
 
 Contents:
 
-- [Primary Inspection Commands](#primary-inspection-commands)
-- [Persistent File](#persistent-file)
-- [Common Keys](#common-keys)
-- [Experimental Flags (default OFF — opt in per host)](#experimental-flags-default-off--opt-in-per-host)
-- [Practical Rules](#practical-rules)
+- [Logs](#logs)
+- [The `.env` file](#the-env-file)
+- [Keys](#keys)
+- [Claude Code executable](#claude-code-executable)
+- [Transport](#transport)
+- [Memory check](#memory-check)
 
-Use this reference when editing persistent host-mode settings.
+## Logs
 
-## Primary Inspection Commands
+`duoduo daemon logs [--lines N]` prints the last 200 lines by default. Under
+launchd the file is never rotated; read a larger window with `--lines` instead
+of opening it.
 
-```bash
-duoduo daemon status
-duoduo daemon config
-duoduo daemon logs          # tails the last N lines by default
-duoduo daemon logs --lines 500   # show more
-```
+`duoduo daemon status` shows the memory-check flags, cadence and partition
+progress of the running daemon.
 
-`duoduo daemon logs` shows the **tail** by default (like `tail` / `docker
-logs`), so it stays readable when run via Bash; pass `--lines N` for more.
-There is no `--all` (removed in 0.9.1). Under launchd it reads the daemon's
-launchd stderr log, which is never rotated; read a larger window with
-`--lines` rather than opening the whole file.
+## The `.env` file
 
-To check whether the installed CLI is behind npm:
+`~/.config/duoduo/.env` is read at daemon start. Every key in it goes into the
+daemon's environment, not only `ALADUO_*`.
 
-```bash
-duoduo --version
-npm view @openduo/duoduo version
-```
+- A non-empty value the daemon already inherited wins over the file.
+- Values are literal: no `$VAR` expansion, and a `#` after a value is part of
+  the value.
+- With `ALADUO_CLAUDE_AUTH_SOURCE=claude_code_local`, the daemon removes
+  `ANTHROPIC_API_KEY`, `ANTHROPIC_AUTH_TOKEN`, `ANTHROPIC_BASE_URL`, the
+  opus/sonnet/haiku default-model keys and `API_TIMEOUT_MS`, wherever they came
+  from.
 
-## Persistent File
+## Keys
 
-```bash
-~/.config/duoduo/.env
-```
+| key | meaning |
+| --- | --- |
+| `ALADUO_DEFAULT_RUNTIME` | `claude`, `codex`, `grok`, `agy` or `pi`. Empty means `claude`. Any other value stops the daemon at boot. Does not move existing sessions: each refuses its next turn until `/clear` or a revert. `pi` also needs a model |
+| `ALADUO_LOG_LEVEL` | `error`, `warn` or `info`; the daemon logs at `warn` when it is unset. `debug` gives the same output as `info` |
+| `ALADUO_TELEMETRY_ENABLED` | whether per-event telemetry is written under `var/telemetry/` |
+| `ALADUO_CADENCE_INTERVAL_MS` | time between background ticks; default 37 minutes |
+| `ALADUO_SESSION_IDLE_MS` | how long an idle session's process is kept; default 1 hour |
+| `ALADUO_NOTIFY_UNCONSUMED_HOURS` | default `1`, `0` disables. After this long with unread replies, a notification into a channel session is refused with `no_consumer` |
+| `ALADUO_SPINE_INDEX_RETENTION_DAYS` | default `7`. Older events leave the id index at boot; the log itself is untouched. Looking up an older bare id then takes a full scan |
+| `ALADUO_CODEX_SANDBOX` | `workspace-write` (default), `read-only` or `danger-full-access`: [codex-runtime.md](codex-runtime.md) |
+| `CLAUDE_CODE_EXECUTABLE` | the Claude Code program to run, see below |
 
-This file is the persistent host-mode env surface. Changes here usually require:
+These keys from 0.9 and earlier have no effect: `ALADUO_LOG_RUNNER_TOOL_EVENTS`,
+`ALADUO_LOG_RUNNER_THOUGHT_CHUNKS`, `ALADUO_LOG_SESSION_LIFECYCLE`,
+`ALADUO_LOG_LATENCY_STAGES`. Read tool calls with `duoduo spine`; per-turn
+timings are in the `perf` block of the `usage.get` RPC. The Feishu footer and
+process card are channel settings, in `duoduo-channel-admin`.
 
-```bash
-duoduo daemon restart -r "changed <setting> in .env"
-```
+## Claude Code executable
 
-The restart is not optional when the change targets daemon env-backed behavior:
-the host daemon is already running in the background and does not hot-reload its
-binary or env from your shell.
+New Claude processes and the local sign-in check use the Claude Code binary
+that came with duoduo's native package. A global installation or a copy in
+`~/.local/bin` is not used unless `CLAUDE_CODE_EXECUTABLE` names it. Use an
+absolute path: a bare name is looked up on the daemon's PATH, not your shell's.
 
-## Common Keys
+- A broken override stops selection even when the packaged copy is fine.
+  Correct or remove it.
+- An authentication error does not try another executable. The owner signs in
+  through Claude Code or uses their configured API provider. Changing
+  credentials does not repair a missing program.
+- When no program is found, a message is refused and kept out of execution.
+  After the repair, resend it.
+- MCP servers in a project's `.mcp.json` follow Claude Code's own trust rules.
 
-- `ALADUO_LOG_LEVEL`
-- `ALADUO_TELEMETRY_ENABLED`
-- `ALADUO_LOG_RUNNER_TOOL_EVENTS`, `ALADUO_LOG_RUNNER_THOUGHT_CHUNKS` and
-  `ALADUO_LOG_SESSION_LIFECYCLE`: removed in 0.10, a leftover value has no
-  effect there. For tool calls and results, read the Spine with
-  `duoduo spine cat` / `duoduo spine show`, which folds each call and its
-  result into one entry.
-- Per-drain timings are persisted in the usage ledger and read with the
-  `usage.get` RPC (`perf` block). The `ALADUO_LOG_LATENCY_STAGES` stage log
-  lines were removed in 0.9.1; a leftover value has no effect.
-- `ALADUO_CADENCE_INTERVAL_MS`
-- `ALADUO_NOTIFY_UNCONSUMED_HOURS` (0.8.2+): default `1`, `0` disables. A
-  `Notify` / `duoduo session notify` into a channel session nobody has taken
-  output from for this long, while replies sit unread, is refused with
-  `no_consumer` instead of waking the session (`--force` overrides on the CLI;
-  restart/upgrade `--wake` always force). Shown in `duoduo daemon config`
-  under `transfer`.
-- `ALADUO_SPINE_INDEX_RETENTION_DAYS`: positive integer, default `7`. At daemon
-  boot, the derived by-id index drops rows older than `today UTC - N`; the Spine
-  WAL partitions are untouched. A larger value keeps more bare-id lookups in
-  memory. A smaller value makes older runtime lookups scan from their known date
-  and makes more old bare-id `duoduo spine show` calls fall back to a full scan.
-  `--date` narrows that scan. Verify the
-  effective cutoff in the boot log's `spine by-id index retention` line.
-- `ALADUO_DEFAULT_RUNTIME` (`claude`, `codex`, `grok`, `agy`, or `pi`): global fallback
-  for actors without a more-specific runtime declaration. Absent or empty
-  means `claude`. Any other value, `void` included, stops the daemon at boot
-  with a sentence naming it (before v0.8.4 it fell back to `claude` silently). Use a channel kind
-  descriptor when only one surface should change. `codex`, `grok`, `agy` or `pi`
-  here is a hard failure (the turn is refused) if the CLI is missing or does
-  not answer `--version` — none falls back to Claude; a CLI that is not signed
-  in fails its first turn with its own authentication error. Changing this key does not move
-  existing sessions: a session bound to another runtime refuses its next turn
-  until it is `/clear`ed or the key is reverted (see SKILL.md, "Switching a
-  session's runtime").
-  Pi requires the user's `pi` on the daemon's PATH and an explicit
-  model pointer. See [pi-runtime.md](pi-runtime.md).
-- `ALADUO_CODEX_SANDBOX` (codex is auto-detected from v0.5; there is
-  no enable flag. See [codex-runtime.md](codex-runtime.md).)
-- `CLAUDE_CODE_EXECUTABLE` selects the Claude Code executable. Prefer an
-  absolute path. Restart the daemon after editing this value. A broken
-  override stops selection, even when another copy is installed.
+## Transport
 
-### Claude Code on native daemon builds
+The daemon's full interface is an owner-only unix socket. `127.0.0.1:20233` is
+read-only and serves the dashboard. Local clients need no configuration.
 
-The local sign-in check and new Claude processes use the Claude Code
-binary supplied by the native kernel's optional platform dependency.
-A global installation or a copy in `~/.local/bin` does not change this
-selection. A compatible patch update can change the packaged binary.
+- `ALADUO_PORT`: the read-only port. It is always loopback.
+- `ALADUO_DAEMON_SOCKET`: absolute path of the socket. The OS limits it to
+  about 100 characters and the daemon refuses to start with a longer one.
+- `ALADUO_DAEMON_HOST`, `ALADUO_REMOTE_PORT`: ignored since 0.10, with one
+  warning at startup. Remove them. Remote management over TCP and
+  `duoduo daemon token new` are gone.
+- `ALADUO_DAEMON_URL`, `ALADUO_WS_URL`, `ALADUO_DAEMON_TOKEN`: client side only,
+  for connecting to another host's daemon older than 0.10. Keep them if still
+  used.
 
-To use another installation, set `CLAUDE_CODE_EXECUTABLE`. A bare
-command name uses the service's PATH. If the override is invalid,
-correct it or remove it to restore the packaged default.
+## Memory check
 
-The daemon can have a different PATH from an interactive shell. Choosing
-a program does not verify its login or CLI compatibility. An authentication
-error does not trigger a second attempt with another executable. Let the
-owner sign in through Claude Code or use their configured API provider.
-Never ask for a token in chat.
+`ALADUO_EXP_MEMORY_CHECK` (default off) runs the mechanical memory lint before
+every background tick, for partitions whose prompt has no `contract:` block.
+Partitions with one are switched by it and ignore the flag
+([subconscious-refresh.md](subconscious-refresh.md#the-contract-block)). The
+lint only writes `.pending` notes into partition inboxes.
 
-Interactive setup warns when it cannot find the program, even with an API
-endpoint already configured. You can finish setup. A Claude session still
-needs the executable. Changing credentials cannot repair a missing program.
+The notes are parsed by the partition prompts, so refresh the prompts to the
+installed version before turning the flag on. An older prompt misreads or
+ignores them.
 
-If no program resolves, repair the selection or restore the optional
-dependency and resend the refused message. The daemon keeps the conversation
-and does not execute the refused message later. Project MCP servers in
-`.mcp.json` follow Claude Code's own settings and trust rules.
-
-### Transport keys (v0.7.0 and later)
-
-From v0.7.0 the daemon serves its full interface on an owner-only unix
-socket and keeps `127.0.0.1:20233` as a read-only surface for the
-dashboard. Local clients need no configuration — the socket is the
-default.
-
-- `ALADUO_PORT`: the **read-only** TCP port (default `20233`). Always
-  loopback; it cannot be moved off it.
-- `ALADUO_DAEMON_SOCKET`: absolute path override for the socket. Rarely
-  needed. Note the OS caps a socket path at ~100 characters, and the
-  daemon refuses to start rather than truncate.
-- Native daemon builds (0.10 onward) accept management calls on the
-  local socket only. They ignore `ALADUO_DAEMON_HOST` and `ALADUO_REMOTE_PORT`
-  and warn once at startup if either has a value. Remove obsolete server
-  settings from the host configuration to silence the warning. The CLI
-  no longer offers `duoduo daemon token new`.
-- A client connecting to a pre-0.10 remote daemon can still use
-  `ALADUO_DAEMON_URL` and `ALADUO_DAEMON_TOKEN`. The CLI also recognizes
-  `ALADUO_WS_URL`. Keep those client settings if still in use.
-- On v0.7 through v0.9 only, the optional management listener required
-  a host, a distinct remote port and a token. Use the matching older CLI
-  for token management on those hosts.
-
-Restart the daemon for changes to the active server settings. Dashboard
-sharing has its own controls and remains available.
-
-## Experimental Flags (default OFF — opt in per host)
-
-These gate not-yet-default capabilities. All default OFF; set them in
-`~/.config/duoduo/.env` only when you intend to run the experiment. They are
-**not** standard tuning knobs.
-
-- The Feishu card footer and the Feishu process card are not flags. The
-  footer is always on; the process card is chosen per channel by
-  `feishu.process_card` in the channel config (see the channel-admin skill's
-  `references/feishu.md`).
-- `ALADUO_EXP_MEMORY_CHECK`: run the mechanical memory lint (board/entity/node
-  measure + orphan/island notify) as a pre-step on every cadence tick. It only
-  ever writes slug-named `.pending` notes into partition inboxes — reversible,
-  no data loss.
-- `ALADUO_EXP_MEMORY_FORGET`: **destructive.** Lets the lint remove memory
-  node files that are board-unreachable, ≥48h old, and have zero inbound
-  links — only those git already tracks; an untracked one stays on disk until
-  committed. The lint makes no commit: the `memory-committer` partition
-  commits the removal. A removed node is recoverable from the kernel git
-  history at its last committed version (memory is a subdir of the kernel
-  git repo). Depends on `ALADUO_EXP_MEMORY_CHECK` also being on.
-
-The `duoduo memory` CLI subcommand gives operators and subconscious
-partitions direct access to the same lint primitives: `check` posts
-signals to partition inboxes on demand, individual `board-lint` /
-`entity-lint` / `node-lint` subcommands inspect one area at a time,
-and `reclaim` handles the destructive orphan-deletion lifecycle
-(requires `--tag`; supports `--dry-run`). See
-[memory-cli.md](memory-cli.md) for the full command reference.
-
-> **Version coupling — refresh the subconscious before enabling the MEMORY
-> flags.** The lint emits `.pending` notes whose format is parsed by the
-> subconscious partition prompts (gradient-distiller / intuition-weaver /
-> pattern-tracker). They are
-> version-coupled: an older partition set will mis-parse or ignore a newer
-> lint's signals. Before turning on `ALADUO_EXP_MEMORY_CHECK` /
-> `ALADUO_EXP_MEMORY_FORGET`, refresh this host's subconscious partitions to
-> the matching duoduo tag (see the subconscious-refresh reference under this
-> skill).
-
-Confirm any of these landed with `duoduo daemon status`, which now reports the
-`memory_check` flag state (and cadence / subconscious progress) — the reliable
-check, since the host daemon's env is not visible via `ps`.
-
-## Practical Rules
-
-- Use `duoduo daemon config` to confirm the current effective values.
-- Use daemon restart after changing env-backed runtime settings.
-- Use daemon restart after updating `@openduo/duoduo` itself with npm.
-- Use channel restarts separately when only plugin process env changed.
+`ALADUO_EXP_MEMORY_FORGET` has no effect since 0.10 although `daemon status`
+still shows it. Only `duoduo memory reclaim` removes memory files:
+[memory-cli.md](memory-cli.md).

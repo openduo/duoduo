@@ -1,19 +1,9 @@
 # 多多随身 (DuoDuo Pocket): connecting and using the iPhone app
 
-What the owner does on the phone, with the labels the app shows. Read it at `SKILL.md` step 6, or
-when the owner asks about a screen or a banner. Source and design:
+Source and design:
 [openduo/pocket-ios](https://github.com/openduo/pocket-ios) (`README.md`, `SECURITY.md`,
 `docs/design/native-app.md`). The app's UI is Simplified Chinese with an English localization; it
 follows the phone's language. Labels below are given as zh / en.
-
-Contents:
-
-- What the app is
-- Onboarding
-- Using it
-- Settings
-- Banners and states
-- Troubleshooting
 
 ## What the app is
 
@@ -54,8 +44,9 @@ the Passport step, Photos and Camera on first use.
 | Ambient mode (环境模式 / Ambient mode) | The waveform button at the top right. While on, the phone listens to the room, holds its capture seat, and speaks answers. Tap again to open the call view; 关闭 turns it off |
 | Passport                               | The device chip at the top right, beside the waveform button                                                                                                                  |
 
-- Answers are spoken only while ambient mode is on. Otherwise they are shown (and on the
-  Passport's screen).
+- Answers are spoken while ambient mode is on. With it off they are shown (and on the Passport's
+  screen), and spoken only when 播放语音回复 / Play spoken replies is on in Settings (off by default)
+  and the app is open. Touch and hold an answer, 朗读 / Read aloud, speaks one.
 - Only one device holds a room's capture seat. If another device has it, ambient mode shows
   另一台设备在听 / Another device is listening and 在这台手机上听 / Listen on this iPhone to take it.
 - Ambient mode can keep listening with the app in the background or the phone locked: Settings,
@@ -66,7 +57,7 @@ the Passport step, Photos and Camera on first use.
 | Section (zh / en)  | Contents                                                                                                                                                     |
 | ------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------ |
 | 连接 / Connection  | 频道主机 / Channel Host and 房间 / Room (read-only, from pairing; 重新配对 / Pair Again replaces them), Tailscale (state, node name, IP, 退出登录 / Log Out) |
-| 声音               | 离开 App 后继续听, hold-to-talk haptics, which microphone to use with AirPods, 环境模式的声音 / Ambient mode audio                                           |
+| 声音 / Sound       | 播放语音回复 / Play spoken replies, 离开 App 后继续听, hold-to-talk haptics, which microphone to use with AirPods, 环境模式的声音 / Ambient mode audio       |
 | 配件 / Accessories | Passport                                                                                                                                                     |
 | 诊断 / Diagnostics | Export logs (app, tsnet and Passport logs as one share sheet), `config_issues` from the channel, version                                                     |
 
@@ -75,17 +66,18 @@ nothing about the host is built into the app. Logs are under `Documents/logs`, v
 
 ## Banners and states
 
-| The app shows (zh / en)                                                   | Meaning                                         | Where to look                                      |
-| ------------------------------------------------------------------------- | ----------------------------------------------- | -------------------------------------------------- |
-| 在线 / Online                                                             | Connected                                       | —                                                  |
-| 连接中… / Connecting…                                                     | Launching or reconnecting                       | —                                                  |
-| 连不上 · 正在重试 / Offline · retrying, and a banner with the cached time | The channel cannot be reached; sends are queued | `SKILL.md` step 5 host checks; serve status        |
-| 需要重新登录 Tailscale / Log in to Tailscale again                        | The phone's node needs login                    | The owner logs in again from the banner            |
-| 需要重新配对 / Pair again                                                 | The device was revoked, or never paired         | Issue a link ([devices.md](devices.md))            |
-| 多多暂时无法回复，消息会先记下                                            | `daemon_ok` is false                            | `duoduo daemon status`                             |
-| 语音服务暂不可用 / Voice service unavailable                              | `cerebellum_ok` is false; typing still works    | [channel.md](channel.md), Troubleshooting          |
-| 没听清，再说一次                                                          | The voice note transcribed empty                | Speak again                                        |
-| 识别出错 · 轻点重试                                                       | Transcription failed on the cerebellum          | Retry; if it persists, whoever runs the cerebellum |
+| The app shows (zh / en)                                                                             | Meaning                                         | Where to look                                      |
+| --------------------------------------------------------------------------------------------------- | ----------------------------------------------- | -------------------------------------------------- |
+| 在线 / Online                                                                                       | Connected                                       | —                                                  |
+| 连接中… / Connecting…                                                                               | Launching or reconnecting                       | —                                                  |
+| 连不上 · 正在重试 / Offline · retrying, and a banner with the cached time                           | The channel cannot be reached; sends are queued | `SKILL.md` step 5 host checks; serve status        |
+| 需要重新登录 Tailscale / Log in to Tailscale again                                                  | The phone's node needs login                    | The owner logs in again from the banner            |
+| 需要重新配对 / Pair again                                                                           | The device was revoked, or never paired         | Issue a link ([devices.md](devices.md))            |
+| 多多暂时无法回复，消息会先记下                                                                      | `daemon_ok` is false                            | `duoduo daemon status`                             |
+| 语音服务暂不可用 / Voice service unavailable                                                        | `cerebellum_ok` is false; typing still works    | [channel.md](channel.md), Troubleshooting          |
+| 小脑与 channel 版本不一致，需要两端同时升级 / The cerebellum and the channel run different versions | Their wire majors differ                        | [operations.md](operations.md), Upgrade            |
+| 没听清，再说一次                                                                                    | The voice note transcribed empty                | Speak again                                        |
+| 识别出错 · 轻点重试                                                                                 | Transcription failed on the cerebellum          | Retry; if it persists, whoever runs the cerebellum |
 
 ## Troubleshooting
 
@@ -94,6 +86,5 @@ nothing about the host is built into the app. Logs are under `Documents/logs`, v
 | Pairing says Tailscale is not connected | The node is not logged in, or it is in another tailnet. Settings › Tailscale shows the state                                                            |
 | Pairing cannot reach the host           | Wrong `--url` in `device add`; or serve is not running (`tailscale serve status`); or a tailnet ACL blocks the phone ([tailnet-acl.md](tailnet-acl.md)) |
 | Pairing answers 403 host not allowed    | `AMBIENT_HTTP_HOSTS` does not hold the exact name in the link, or the channel was not restarted after adding it                                         |
-| The link has expired or was used        | Issue a new one; each code works once                                                                                                                   |
 | Two phones in one room                  | One room per phone. Create a second room for the second phone and pair it to that room                                                                  |
 | The owner wants to start over           | Settings › Tailscale › 退出登录 / Log Out logs the node out; the next launch asks for the Tailscale login again                                         |

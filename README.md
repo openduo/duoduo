@@ -188,6 +188,14 @@ cover:
   and which runtimes are available
 - investigating problems and preparing public-safe issues for `openduo/duoduo`
 
+`duoduo-ultra` tells an agent what you mean when you ask it to work like `ultra`:
+several copies of the conversation, each with its own direction toward the goal.
+It needs duoduo 0.10.1 or later.
+
+```bash
+npx -y skills add https://github.com/openduo/duoduo --skill duoduo-ultra
+```
+
 Two more skills set up the channels outside this package:
 
 - `duoduo-ambient` installs the ambient channel, connects it to a cerebellum, creates a pocket room, and pairs the DuoDuo Pocket app and the Passport.

@@ -6,13 +6,6 @@ Dots, on desktop and mobile with a cloud execution environment. Do not generalis
 to every ChatGPT plan or client: if the owner's ChatGPT offers no event-triggered automation, use
 `generic.md`, kind "No wake".
 
-Contents:
-
-- 1. What duoduo does on the host
-- 2. What the owner does in ChatGPT
-- 3. Handoff prompt
-- 4. Pitfalls that still apply
-
 ## 1. What duoduo does on the host
 
 - Nothing beyond the `SKILL.md` flow. ChatGPT hosts its own client document, so no `client add`.
@@ -80,14 +73,9 @@ mail arrives.
 
 ## 4. Pitfalls that still apply
 
-- Delivery is not a wake: a reply found by an active `ReadMail` does not prove the automation runs.
-  Acceptance (`SKILL.md` step 6) passes only on a run nobody prompted. To tell transport, batching
-  and scheduling apart, log the event id, emitted time, HTTP answer and run time.
 - Never hand over a test-only automation: it wakes on real mail and ignores it, and the assistant
   looks offline. The handoff prompt gives normal handling from the start.
 - Records are not guaranteed: runs may skip `RecordExperience`, merge messages, record after
   replying, or end with `user cancelled MCP tool call`. Check the records in duoduo's event log
   (`duoduo channel tether status` counts today's records per connection); a promise to record is
   not a record.
-- A readable sender is not authority (`mail.md`, Mail): mail from a session the owner did not list
-  in the prompt still needs the owner's authorization.

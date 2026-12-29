@@ -2,18 +2,10 @@
 
 The FoloToy AI Passport running pocket firmware is a push-to-talk accessory of the 多多随身 app:
 hold OK and speak, the phone sends one voice note per press, and the latest answer appears on the
-Passport's screen. Read this at `SKILL.md` step 7, or when the owner asks about the device.
+Passport's screen.
 Source: [openduo/pocket-passport](https://github.com/openduo/pocket-passport) (`docs/pocket/README.md`)
 and the phone side in [openduo/pocket-ios](https://github.com/openduo/pocket-ios)
 (`docs/ble-protocol.md`). Flashing the firmware is not this skill's work.
-
-Contents:
-
-- Pair
-- Use
-- Settings on the device
-- Re-pair
-- Troubleshooting
 
 ## Pair
 

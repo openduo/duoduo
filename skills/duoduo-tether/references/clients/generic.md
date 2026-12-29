@@ -6,16 +6,6 @@ path: the owner adds the MCP server where the client's own documentation says, w
 `https://<host name>/mcp`. An agent that can run a shell (Claude Code, Codex) is simpler through the
 command line: `cli-agent.md`.
 
-Contents:
-
-- Client documents
-- Choose the wake kind
-- Kind A: MCP Events
-- Kind B: a webhook routine or HTTPS endpoint
-- Kind C: a listen process
-- Kind D: no wake
-- Handoff prompt for Kinds B and D
-
 ## Client documents
 
 Any client whose `client_id` is an https URL may ask to connect; there is nothing to configure per
@@ -96,8 +86,7 @@ with the per-wake steps below.
 
 ## Handoff prompt for Kinds B and D
 
-This prompt serves Kinds B and D only. Kinds A and C use their own playbook's prompt (`chatgpt.md`,
-`cli-agent.md` or `sdk-listen.md`). Put the kind's wake setup block where it says, fill the placeholders, and send the whole block to
+Put the kind's wake setup block where it says, fill the placeholders, and send the whole block to
 the owner to paste. It carries no secret.
 
 ```text

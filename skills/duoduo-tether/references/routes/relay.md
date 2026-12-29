@@ -1,29 +1,16 @@
 # A Cloudflare Worker relay (R5)
 
-Route notes. Read `setup.md` first: what these notes are, the requirements every route meets, and
-the route-neutral sections (grant handover, verification, persistence and handoff) that apply here.
+Read [setup.md](setup.md) first: its requirements, grant handover, verification, persistence and
+handoff sections apply here.
 The code this option runs (`assets/relay/`) is a reference implementation that is not supported:
 tether does not ship it, test it, or vouch for it, and whoever deploys it owns its security.
-
-Contents:
-
-- How it works
-- Requirements
-- Steps
-- Verify (in addition to setup.md)
-- Persistence
-- Handoff and rollback
-- Grants
-- What is measured
 
 ## How it works
 
 A Cloudflare Worker answers on `https://<worker>.<subdomain>.workers.dev`. A connector process on
 this host keeps one outbound WebSocket to it. The Worker turns each public request on an allowed
 path into a frame on that socket; the connector forwards it over HTTP to the tether channel on
-`http://127.0.0.1:<ALADUO_TETHER_PORT>` and sends the answer back as frames. No domain, no inbound
-port, no tailnet change. R5 is a convenience for an owner without a domain; with a domain, R6 or R3
-fit better.
+`http://127.0.0.1:<ALADUO_TETHER_PORT>` and sends the answer back as frames.
 
 The reference code is under the skill's `assets/relay/` (paths from the skill's root):
 
@@ -251,15 +238,10 @@ environment file's path (never its content).
 
 ## Grants
 
-Hand each to the owner as `setup.md` (Hand a grant to the owner) says.
-
 | Grant                   | It grants                                                                                            | Verify after                                           |
 | ----------------------- | ---------------------------------------------------------------------------------------------------- | ------------------------------------------------------ |
 | `wrangler login`        | This machine's wrangler may deploy Workers and set Worker secrets in the owner's Cloudflare account. | `npx wrangler whoami` names the owner's account        |
 | `workers.dev` subdomain | The account's Worker hostnames end in `<subdomain>.workers.dev`, for every Worker in the account.    | The deployed URL carries the subdomain the owner chose |
-
-Trust: Cloudflare terminates TLS (`setup.md`, Choose a route); tell the owner before choosing this
-option.
 
 ## What is measured
 

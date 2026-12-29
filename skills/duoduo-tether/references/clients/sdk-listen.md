@@ -5,19 +5,10 @@ client library and holds `subscriptions/listen` on its mailbox; the subscriber e
 its exit wakes the agent.
 
 Any agent that can run a shell uses `cli-agent.md` instead: `duoduo-tether listen` does this
-subscriber's whole job (it pins protocol 2026-07-28, lists waiting mail on every (re)connect,
-reconnects on a drop, a `5xx` or 45 seconds of silence, prints each mail once per process, and stops
-on a revoked token), with the built-in client and no `client add`. An agent already connected this
+subscriber's whole job, with the built-in client and no `client add`. An agent already connected this
 way moves to the command line without a new login (`cli-agent.md`, Already connected through your
 own MCP client). An agent with an HTTPS endpoint of its own can take a doorbell instead
 (`generic.md`).
-
-Contents:
-
-- 1. What duoduo does on the host
-- 2. What the owner does
-- 3. Handoff prompt
-- 4. Pitfalls that still apply
 
 ## 1. What duoduo does on the host
 
@@ -99,7 +90,6 @@ with me, must answer it with SendMail (in_reply_to its id) and the text "<marker
   SDK reports `honoredFilter={}`, and the subscription closes at once.
 - Two subscribers at once show as identical log lines (`cli-agent.md`, Choose the wake, on one
   listener per connection).
-- Retrying a 401 loops forever; a 503 is retried (`operations.md`, Events).
 - Track the subscriber as `cli-agent.md` block E tracks its listener (foreground of a tracked
   session, one instance, a watchdog, no systemd), plus a retry loop inside the process for relay
   flaps. A hand-written subscriber can hang without exiting, so its watchdog also wakes the agent
@@ -113,4 +103,3 @@ with me, must answer it with SendMail (in_reply_to its id) and the text "<marker
 - An egress policy that refuses POST to the relay shows as `policy_denied` or
   `Version negotiation probe failed: fetch failed`: check the network path before blaming the
   token.
-- `in_reply_to` needs the full mail id (`mail.md`, Mail).

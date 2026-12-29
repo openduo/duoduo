@@ -1,21 +1,7 @@
 # Tailscale: Funnel (R1) and a second, isolated node (R2)
 
-Route notes. Read `setup.md` first: what these notes are, the requirements every route meets, and
-the route-neutral sections (grant handover, verification, persistence and handoff) that apply here.
-
-Contents:
-
-- R1: Funnel on the existing node
-- R2: a second Tailscale node, tagged and isolated
-  - Order of operations
-  - Step 2: the policy edit
-  - Steps 3–5: start, login, Funnel
-  - Step 6: negative tests
-- Verify (in addition to setup.md)
-- Persistence
-- Handoff and rollback
-- Grants
-- What is measured
+Read [setup.md](setup.md) first: its requirements, grant handover, verification, persistence and
+handoff sections apply here.
 
 ## R1: Funnel on the existing node
 
@@ -177,12 +163,9 @@ Then write the URL and run the internet-side checks (`SKILL.md` step 1, which ru
 
 ## Verify (in addition to setup.md)
 
-- The public name may resolve to a tailnet address inside the tailnet, or not at all when the
-  policy hides the node (R2): pin the public address with `--resolve`, as `setup.md` shows.
 - The control plane sets which ports Funnel may use (`CapabilityFunnelPorts` in
   `tailcfg/tailcfg.go`; Tailscale documents 443, 8443 and 10000). On the public name, 8443 and
   10000 must fail: curl exit 28 or 35 both pass.
-- R2: the tailnet negative test of step 6 must have passed.
 - After a home-DERP change or a node restart, Funnel can take about a minute before requests
   succeed; judge only after that.
 
@@ -207,8 +190,6 @@ the policy backup path, and the enumeration of what the old rules covered.
 - Do not touch: the existing Tailscale node and its serve config.
 
 ## Grants
-
-Hand each to the owner as `setup.md` (Hand a grant to the owner) says.
 
 | Grant                | It grants                                                                                                     | Verify after                                                   |
 | -------------------- | ------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------- |

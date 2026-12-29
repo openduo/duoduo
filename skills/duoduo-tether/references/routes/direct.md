@@ -1,7 +1,7 @@
 # Direct bind: a fixed IP or the local network (R8)
 
-Route notes. Read `setup.md` first: what these notes are, the requirements every route meets, and
-the route-neutral sections (grant handover, verification, persistence and handoff) that apply here.
+Read [setup.md](setup.md) first: its requirements, grant handover, verification, persistence and
+handoff sections apply here.
 
 ## What the channel does
 

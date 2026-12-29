@@ -1,20 +1,7 @@
 # The ambient channel: environment, verbs, endpoints, troubleshooting
 
-Reference for `@openduo/channel-ambient` as this skill uses it. Read it when a setup step points
-here, when a check fails, or when the owner asks what a setting does. The channel's own runbook is
-`docs/deploy.md` in [openduo/ambient](https://github.com/openduo/ambient); it also covers running
+The channel's own runbook is `docs/deploy.md` in [openduo/ambient](https://github.com/openduo/ambient/tree/v0.3.0) at the installed version's tag; it also covers running
 the cerebellum, which this skill does not.
-
-Contents:
-
-- How the pieces fit
-- Environment
-- Verbs
-- Rooms
-- Endpoints
-- State and logs
-- Troubleshooting
-- What is verified
 
 ## How the pieces fit
 
@@ -61,15 +48,15 @@ A change to `.env` takes effect at the next `stop` and `start`.
 
 ## Verbs
 
-| Command                             | What it does                                                                                         |
-| ----------------------------------- | ---------------------------------------------------------------------------------------------------- |
-| `duoduo channel ambient start`      | Starts the channel. Refuses with zero rooms or a missing required key                                |
-| `duoduo channel ambient stop`       | Stops it: closes rooms, then the page server, then the daemon links                                  |
-| `duoduo channel ambient status`     | Running or not, and the process                                                                      |
-| `duoduo channel ambient logs`       | The channel's log, without looking for its path                                                      |
-| `duoduo channel ambient room add …` | Creates a room (below)                                                                               |
-| `duoduo channel ambient room list`  | Lists rooms                                                                                          |
-| `duoduo channel ambient device …`   | Pairs, lists, revokes devices ([devices.md](devices.md)). 0.3.0 and later; needs the running channel |
+| Command                             | What it does                                                                        |
+| ----------------------------------- | ----------------------------------------------------------------------------------- |
+| `duoduo channel ambient start`      | Starts the channel. Refuses with zero rooms or a missing required key               |
+| `duoduo channel ambient stop`       | Stops it: closes rooms, then the page server, then the daemon links                 |
+| `duoduo channel ambient status`     | Running or not, and the process                                                     |
+| `duoduo channel ambient logs`       | The channel's log, without looking for its path                                     |
+| `duoduo channel ambient room add …` | Creates a room (below)                                                              |
+| `duoduo channel ambient room list`  | Lists rooms                                                                         |
+| `duoduo channel ambient device …`   | Pairs, lists, revokes devices ([devices.md](devices.md)). Needs the running channel |
 
 ## Rooms
 
@@ -102,9 +89,6 @@ Files in the room directory:
 | `notes.md`      | The room's long-term knowledge. The agent writes it; it is re-read every turn                |
 | daily JSONL     | The room's transcript and IM log: the app's history                                          |
 
-Fallback without the verb: `scripts/create-room.sh` (`SKILL.md` step 3). Exit codes: 2 bad
-arguments, 3 room exists, 4 daemon unreachable or refused.
-
 ## Endpoints
 
 All on `http://127.0.0.1:<AMBIENT_HTTP_PORT>`, and through serve on `https://<node>.<tailnet>.ts.net`.
@@ -132,8 +116,8 @@ page and `/api/pair` are open.
   None of them stops the process; read it after every start.
 - `capture.owner` non-null means some device holds the room's microphone seat (the phone in
   ambient mode, or a browser page). Null is normal for a pocket room with ambient off.
-- An answer that arrives while nothing holds the capture seat is not spoken: it is shown and
-  recorded as an unspoken row.
+- An answer that arrives while no device has its audio on is not spoken: it is shown and recorded as
+  an unspoken row.
 
 The room's history and `notes.md` live in the room directory; speaker numbers and usage records
 live on the cerebellum's host.
@@ -143,11 +127,11 @@ live on the cerebellum's host.
 **The channel stopped redialing the cerebellum.** `cerebellum_ok` is false, `/api/state` has a
 `cerebellum_halt`, and the log says `cerebellum link halted; not redialing until restart`.
 
-| `cerebellum_halt`                      | Cause                                                                                                                           | Fix                                                                                                                    |
-| -------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------- |
-| `unauthorized`                         | The cerebellum answered HTTP 401: the token is wrong or was revoked                                                             | The owner rewrites the token line (`SKILL.md` step 2; remove the old line first), then restart                         |
-| `superseded` (4001)                    | Another connection opened this room on the same cerebellum after this one                                                       | Find the second channel serving the same room (another host, a dev copy) and stop one; then restart the one that stays |
-| `{"reason":"protocol",…}` (close 4002) | The cerebellum does not serve this channel's wire major version (`channel` names it, `cerebellum` the one it serves when known) | Install the channel version that matches the cerebellum; ask whoever runs the cerebellum which                         |
+| `cerebellum_halt`                      | Cause                                                                                                                           | Fix                                                                                                                                                     |
+| -------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `unauthorized`                         | The cerebellum answered HTTP 401: the token is wrong or was revoked                                                             | The owner rewrites the token line (`SKILL.md` step 2; remove the old line first), then restart                                                          |
+| `superseded` (4001)                    | Another connection opened this room on the same cerebellum after this one                                                       | Find the second channel serving the same room (another host, a dev copy) and stop one; then restart the one that stays                                  |
+| `{"reason":"protocol",…}` (close 4002) | The cerebellum does not serve this channel's wire major version (`channel` names it, `cerebellum` the one it serves when known) | Install the channel version that matches the cerebellum; ask whoever runs the cerebellum which. Then restart the channel: a refused one does not redial |
 
 A refusal with any other HTTP status is logged as `cerebellum refused the connection` with its
 status, and the channel keeps redialing: the cerebellum is down or unreachable. Check the URL, and
@@ -164,15 +148,15 @@ The native app sends no `Origin`, so only the host gate applies to it.
 
 **The channel refuses to start.** The log quotes the reason:
 
-| Log line begins                                                                | Fix                                                                                                                    |
-| ------------------------------------------------------------------------------ | ---------------------------------------------------------------------------------------------------------------------- |
-| `AMBIENT_HTTP_PORT must be a port number`                                      | Set the port (`SKILL.md` step 2)                                                                                       |
-| `AMBIENT_CEREBELLUM_URL is not set`                                            | Set the URL                                                                                                            |
-| `AMBIENT_CEREBELLUM_TOKEN is not set`                                          | The owner writes the token                                                                                             |
-| `cerebellum url must be wss://`                                                | Use the `wss://` URL the owner was given                                                                               |
-| `ambient: there is not a single room`                                          | Create a room (`SKILL.md` step 3)                                                                                      |
-| `ambient bridge: the bridge: block of the kind config … is missing these keys` | The kind config is missing or edited. Restore it from the installed package's `config/ambient.md` with the owner's yes |
-| `daemon unreachable: …`                                                        | `duoduo daemon status`; the line names the transport it tried                                                          |
+| Log line begins                                                                | Fix                                                                                                                                                           |
+| ------------------------------------------------------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `AMBIENT_HTTP_PORT must be a port number`                                      | Set the port (`SKILL.md` step 2)                                                                                                                              |
+| `AMBIENT_CEREBELLUM_URL is not set`                                            | Set the URL                                                                                                                                                   |
+| `AMBIENT_CEREBELLUM_TOKEN is not set`                                          | The owner writes the token                                                                                                                                    |
+| `cerebellum url must be wss://`                                                | Use the `wss://` URL the owner was given                                                                                                                      |
+| `ambient: there is not a single room`                                          | Create a room (`SKILL.md` step 3)                                                                                                                             |
+| `ambient bridge: the bridge: block of the kind config … is missing these keys` | The kind config is missing or edited, or the release added a key. Copy the missing keys from the installed package's `config/ambient.md` with the owner's yes |
+| `daemon unreachable: …`                                                        | `duoduo daemon status`; the line names the transport it tried                                                                                                 |
 
 **The app's check fails but the host checks pass.** See [pocket-app.md](pocket-app.md),
 Troubleshooting.
@@ -182,11 +166,10 @@ cerebellum host. Tell whoever runs it; nothing on this host fixes it.
 
 ## What is verified
 
-| Fact                                                                                    | Status                                                                                                                           |
-| --------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------- |
-| Env keys and allowlist, loopback bind, host gate ranges (no `100.64/10`, no `*.ts.net`) | Verified in the channel's source                                                                                                 |
-| Close codes 4001 superseded, 4002 unsupportedProtocol; 401 halts redialing              | Verified in the protocol and channel source                                                                                      |
-| `room add` / `room list` verbs                                                          | Specified for the channel release that ships them; check `duoduo channel ambient room list` exists, else use the fallback script |
-| `device` verbs, their output (including the Markdown links), open routes                | Verified in the 0.3.0 channel source                                                                                             |
-| `scripts/create-room.sh`                                                                | Argument validation tested without a daemon; the spawn call itself is not run in tests                                           |
-| `ws_clients` counts the app's conversation socket                                       | Inferred from the channel's state handler; not measured with the app                                                             |
+| Fact                                                                                    | Status                                                               |
+| --------------------------------------------------------------------------------------- | -------------------------------------------------------------------- |
+| Env keys and allowlist, loopback bind, host gate ranges (no `100.64/10`, no `*.ts.net`) | Verified in the channel's source                                     |
+| Close codes 4001 superseded, 4002 unsupportedProtocol; 401 halts redialing              | Verified in the protocol and channel source                          |
+| `room` verbs                                                                            | Verified in the channel's source                                     |
+| `device` verbs, their output (including the Markdown links), open routes                | Verified in the channel's source                                     |
+| `ws_clients` counts the app's conversation socket                                       | Inferred from the channel's state handler; not measured with the app |

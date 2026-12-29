@@ -1,142 +1,98 @@
-# Host-Mode Map
+# Host-mode map
 
-Use this reference when the request is "explain duoduo to me" or when you need
-to orient a user before changing anything.
+## Commands
 
-## Core Surfaces
+| Command | What it shows or does |
+| --- | --- |
+| `duoduo` | chat for the current directory. The same real path attaches to the same session |
+| `duoduo console` | terminal screen for the whole host: [console.md](console.md) |
+| `duoduo daemon status` | health, pid, version, launcher (macOS), cadence, partitions done, `memory_check` state, and the blocks below |
+| `duoduo daemon config` | effective settings and resolved paths |
+| `duoduo daemon logs [--lines N]` | the end of the daemon log. The log is never rotated |
+| `duoduo daemon restart -r "<what changed>"` | restart, needed for new code and for `.env` changes |
+| `duoduo channel list` | installed channels and whether they run |
 
-- `duoduo daemon status`: runtime health, pid, runtime mode, plus the cadence
-  heartbeat (last tick / interval), subconscious round progress (done/total),
-  and the `memory_check` experiment-flag state — the reliable way to confirm an
-  experiment flag landed, since the background daemon's env is not visible via
-  `ps`. From 0.8.2 it also prints a `no_live_subscriber` block, only when some
-  channel session has no attached WebSocket reader, with how long ago a consumer
-  last took that session's output — an HTTP poller shows here too, so read the
-  age, not the header, before concluding nobody is there.
-- `duoduo daemon config`: effective config and resolved paths
-- `duoduo daemon restart -r "<what changed>"`: replace the running background
-  daemon with a freshly started process that picks up new code and env-backed
-  settings. **Always pass a reason** — from v0.7.0 a restart run from inside a
-  session is **refused** without one (exit 2, nothing restarts); a restart run
-  by a human, a script or the menubar app is unaffected. It is delivered to every session that
-  wakes after the restart, and a session whose turn the restart killed has no
-  other way to learn why — otherwise its most likely conclusion is that a
-  person interrupted it, which it will then state as fact. Say what changed
-  ("upgraded core to 0.6.3"), not "restart". Add `--wake <session-or-alias>`
-  (repeatable) for any session that was mid-answer: it does not wake on its
-  own, so from that user's side an interrupted reply is indistinguishable from
-  being ignored. The wake is carried by the restart itself, so it survives
-  an agent restarting the daemon it is running inside
-- `duoduo daemon logs`: daemon logs
-- `duoduo channel list`: installed channels and running state
-- `~/.config/duoduo/.env`: persistent host-mode env-backed settings
+`daemon status` prints some blocks only when there is something to report:
 
-## Filesystem Model
+- `in_flight`: tool calls that are running now.
+- `no_live_subscriber`: channel sessions with no attached WebSocket reader, and
+  how long ago a consumer last took their output. An HTTP poller appears here
+  too, so judge by the age.
+- `main: ambiguous`: more than one session is aliased `main`; none is used.
 
-- `kernel_dir/config/<kind>.md`
-  Holds per-channel-kind defaults such as `new_session_workspace`,
-  `prompt_mode`, `runtime`, tool allowlists, and the kind-level prompt body.
-- `runtime_dir/var/channels/<channel_id>/descriptor.md`
-  Holds per-channel-instance overrides such as `display_name`,
-  `new_session_workspace`, `prompt_mode`, `runtime`, `stream`, tool lists, and the
-  instance-level prompt body.
-- `runtime_dir/var/channels/<channel_id>/`
-  Holds per-channel runtime data such as inbox/outbox/session attachments.
+`memory_check` in `daemon status` is the reliable way to see whether an
+experiment flag arrived: `ps` does not show the background daemon's environment.
 
-Use `duoduo daemon config` to discover the actual `kernel_dir` and `runtime_dir`
-instead of assuming `~/aladuo` or `~/.aladuo`.
+## Restarting the daemon
 
-## Mental Model
+- A restart run from inside a session without a reason is refused with exit
+  code 2, and nothing restarts.
+- The reason reaches every session that wakes after the restart. A session whose
+  turn was killed has no other way to learn why, and otherwise concludes that a
+  person interrupted it. Say what changed ("changed ALADUO_LOG_LEVEL"), not
+  "restart".
+- A session that was in the middle of an answer does not resume by itself. Add
+  `--wake <session-or-alias>` (repeatable). It works for your own session too:
+  the restart carries it.
+- If launchd's start arguments changed, a restart from inside a session prints
+  `restart handed off to a detached process` and a log path.
 
-- `stdio` is the default direct operator surface after onboarding.
-- The daemon runs under launchd on macOS. Other hosts use a detached
-  background process with PID tracking.
-- `duoduo` from the same real directory re-attaches the same stdio session
-  rather than creating an unrelated one.
-- Channel plugins extend duoduo to external surfaces such as Feishu.
-- Kind descriptors define defaults for all channels of one kind.
-- Instance descriptors override one specific channel instance.
-- Host-mode persistence lives in files; changing a file is often the actual
-  control-plane action.
+| Edited | Takes effect |
+| --- | --- |
+| `~/.config/duoduo/.env`, daemon keys | after `duoduo daemon restart -r "changed <setting>"` |
+| `~/.config/duoduo/.env`, channel credentials and `FEISHU_*` | after that channel's `stop` and `start` |
+| `config/<kind>.md`, `descriptor.md` | on the session's next turn; workspace and runtime have extra rules, see `duoduo-channel-admin` → `references/channel-config-model.md` |
+
+## Files
+
+Take `kernel_dir` and `runtime_dir` from `duoduo daemon config`. The defaults
+are `~/aladuo` and `~/.aladuo`.
+
+| Path | Holds |
+| --- | --- |
+| `~/.config/duoduo/.env` | persistent settings and credentials |
+| `<kernel_dir>/config/<kind>.md` | defaults and prompt for one channel kind |
+| `<runtime_dir>/var/channels/<channel_id>/descriptor.md` | settings and prompt for one chat |
+| `<runtime_dir>/var/sessions/<hash>/` | one session's state |
+| `<runtime_dir>/var/<kind>-archive/` | archived sessions, ingress, outbox and channels |
+| `<runtime_dir>/run/daemon.sock` | the daemon's full-access socket, for its owner only |
+
+`127.0.0.1:20233` is a read-only port for the dashboard. It has no WebSocket and
+no write methods. The CLI treats an `ALADUO_DAEMON_URL` that points there as the
+socket, so such a value needs no fix.
+
+On macOS launchd runs the daemon. Other hosts run a detached process with a pid
+file.
 
 ## Optional native daemon
 
-The native package supports Linux on arm64 and x64 with glibc or musl.
-On macOS it requires Apple Silicon with arm64 Node. Intel Macs and x64
-Node running under Rosetta are unsupported. These restrictions apply
-only to the native package.
+The daemon is a native executable, in an optional npm dependency with exactly the
+core package's version. The CLI finds it. There is no separate install and no
+selector to set.
 
-Install `@openduo/duoduo` as usual. A distribution that ships the native
-daemon uses an exact-version dependency for the host OS, CPU and Linux
-libc. Keep optional dependencies enabled. The Node CLI finds the executable
-automatically. No separate kernel install or selector is needed.
-Sessions keep their own Claude, Codex, Pi, Grok or agy configuration.
+| OS | Supported |
+| --- | --- |
+| macOS 11 or later | Apple Silicon with arm64 Node. Not Intel, not x64 Node under Rosetta |
+| Linux arm64, x64 | glibc 2.35 or newer, or musl |
+| Windows | no |
 
-Check `duoduo daemon status` after every upgrade. If the platform dependency
-is missing or has the wrong version, keep the healthy daemon running.
-Repair the installation in the original prefix before restarting. See the
-[upgrade precautions](upgrade-playbook.md#native-daemon-upgrades).
+If the platform dependency is missing or has the wrong version, keep a healthy
+daemon running and repair the installation in the same prefix before any restart.
+See [native daemon upgrades](upgrade-playbook.md#native-daemon-upgrades).
 
-For a separately supplied executable, use a CLI with native host selection.
-
-1. Check `duoduo daemon status` and `duoduo daemon config`. Keep one daemon
-   per runtime directory. Starting again leaves a healthy process in place.
-2. For an authorized switch, supply the absolute executable path to the CLI.
-   If the daemon is stopped, use `daemon start` with the same environment.
-
-   ```bash
-   ALADUO_RUST_DAEMON="/absolute/path/to/duoduo-kernel" \
-     duoduo daemon restart -r "selected the native daemon"
-   duoduo daemon status
-   ```
-
-3. On a detached host, supply the selector on each start and restart. A
-   loaded macOS job remembers the executable. Supply the selector again if
-   the job is unloaded or the executable has moved. Check the path after
-   an upgrade.
-4. To return to the default after approval, remove the selector from the
-   launch environment, stop the daemon, then start it and verify status.
-   Restarting a loaded macOS job alone retains the selected program.
-
-If the new process fails to start, read `duoduo daemon logs`. Keep the
-existing runtime files. Never start a second writer or delete a lock to
-force a switch.
-
-## Upgrade Flow
-
-Check the installed version and the latest published version:
+To run a separately supplied executable, when the owner asks for it:
 
 ```bash
-duoduo --version
-npm view @openduo/duoduo version
+ALADUO_RUST_DAEMON="/absolute/path/to/duoduo-kernel" \
+  duoduo daemon restart -r "selected another kernel"
+duoduo daemon status
 ```
 
-Update the CLI package:
-
-```bash
-npm install -g @openduo/duoduo@latest
-```
-
-Then restart the daemon, naming the version you just installed:
-
-```bash
-duoduo daemon restart -r "upgraded @openduo/duoduo to <version>"
-```
-
-Reason: the already-running background daemon keeps using the old code until it
-is restarted. The `-r` string reaches every session woken afterwards, so a
-session that was interrupted learns an upgrade happened instead of guessing it
-was interrupted by a person.
-
-On newer builds both steps collapse into `duoduo upgrade [version]`, which also
-installs into the prefix that owns the running binary and supplies the reason
-itself. See [upgrade-playbook.md](upgrade-playbook.md).
-
-## Restart Rule
-
-- Editing `~/.config/duoduo/.env`: requires
-  `duoduo daemon restart -r "changed <setting>"` for env-backed daemon settings
-  to take effect.
-- Editing `kernel/config/<kind>.md` or `descriptor.md`: takes effect on the next
-  relevant turn or new session binding; channel process restart is only needed
-  when credentials or plugin process env changed.
+- If the daemon is stopped, use `daemon start` with the same variable.
+- On a detached host, give the variable on every start and restart.
+- A loaded macOS job remembers the executable, also across restarts without the
+  variable. Give it again if the job was unloaded or the file moved.
+- To return to the packaged kernel: remove the variable, `daemon stop`, then
+  `daemon start`. A restart alone keeps the selected one on macOS.
+- One daemon per runtime directory. Never start a second one and never delete a
+  lock to force a switch.

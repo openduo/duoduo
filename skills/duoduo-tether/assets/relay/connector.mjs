@@ -6,7 +6,7 @@
  * REFERENCE IMPLEMENTATION, NOT SUPPORTED. Whoever deploys it owns its security.
  *
  * The relay connector: keeps one outbound WebSocket to a relay (worker/src/worker.js here, or
- * any relay speaking the frame format in ../relay-protocol.md) and forwards each request frame over HTTP to
+ * any relay speaking the frame format in references/routes/relay-protocol.md) and forwards each request frame over HTTP to
  * the tether channel's loopback port. Requests are multiplexed and answered in any order. A
  * `text/event-stream` answer, and any answer whose frame would exceed the frame limit, goes back
  * as response-start, response-chunk and response-end frames; the relay's `cancel` ends it.

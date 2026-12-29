@@ -17,14 +17,14 @@ context, several bots), finish this file, then read
 ## Policy
 
 1. One app = one instance = one process. The instance without `--instance`
-   is the **default instance**, which is today's single-app setup, unchanged.
+   is the **default instance**.
 2. The instance name stands for the company or tenant, not the domain
    (`acme`, `intl`), and it is part of every session key of that app.
 3. Secrets never pass through chat. The owner writes them into the
    instance's env file from their own terminal; duoduo only creates the file
    shape and checks it.
-4. A named instance never claims the main session and never inherits the
-   default app's credentials.
+4. A named instance never claims the main session and inherits no `FEISHU_*`
+   key, credentials included.
 
 ## Steps
 
@@ -116,33 +116,19 @@ bot.
 | The daemon, its workspace and kind config (`config/feishu.md`) | pid, log, run dir, message cache, admin socket, forward table |
 | Host-level daemon transport keys from `.env` | Session keys `lark-<name>:<chat>:…`, channel ids `feishu-<name>-<chat>` |
 
-`FEISHU_*` values in `.env` or the shell do not leak into a named instance.
 Two companies' bots in one cross-tenant group get two separate sessions.
 
 ## Lifecycle
 
-Every lifecycle verb takes `--instance <name>`:
-
-```bash
-duoduo channel feishu start  --instance <name>
-duoduo channel feishu stop   --instance <name>
-duoduo channel feishu status [--instance <name>]
-duoduo channel feishu logs   --instance <name>
-duoduo channel feishu doctor --instance <name>
-```
-
-After editing the instance's env file, `stop` and `start` that instance only.
+Every verb (`start`, `stop`, `status`, `logs`, `doctor`) takes
+`--instance <name>`. After editing the instance's env file, `stop` and `start` that instance only.
 `duoduo upgrade` installs the new package once, stops every running instance,
 restarts the daemon, then starts each instance that was running; stopped ones
 stay stopped. A manual package install (`duoduo channel install …`) needs a
 `stop` + `start` per running instance, like the default one.
 
-To reset one chat of a named instance, run the reset script with
-`--channel-id feishu-<name>-<chat_id>` and
-`--plugin-cache <runtime_dir>/plugins/channels/feishu/instances/<name>/cache`,
-then stop + start the instance. Archiving its session alone
-(`duoduo session archive lark-<name>:<chat>:…`, key from
-`duoduo session list`) starts the conversation over and keeps the chat bound.
+To unbind one chat of a named instance, see
+[reset-feishu-session.md](reset-feishu-session.md#run-it).
 
 ## Situations
 
@@ -151,6 +137,4 @@ then stop + start the instance. Archiving its session alone
 | Same people meet in a Feishu group and a Lark group, owner wants one context | Second instance for Lark, then forward the Lark group to the Feishu group's session ([feishu-forward.md](feishu-forward.md)) |
 | A second company's bot should only serve its own chats | Second instance; its chats get their own sessions through the setup card, as on the default app |
 | The owner wants to talk to duoduo through the new app's DM | Forward that DM to `main` before its first message; a DM that already has a session keeps it until `forward --clear` (the role stays on the default app's DM) |
-| The gateway runs on another host than the daemon | [feishu-forward.md](feishu-forward.md), "Diagnose" |
-| A session needs the Lark/Feishu API as the new app's bot | lark-cli profile for the instance, secret piped from the env file (above); messages into a forwarded chat: [feishu-forward.md](feishu-forward.md) |
 | Owner pasted the secret into chat anyway | Write it to the env file immediately, never repeat it in any output, and suggest rotating it in the developer console |

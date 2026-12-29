@@ -3,20 +3,10 @@
 The channel admits only paired devices ([devices.md](devices.md)), but a pairing link or a token
 is a bearer credential: whoever holds one and can reach this host's port 443 is in. On a tailnet
 with the default allow-all policy that is every device and every user in it, so the policy decides
-how far a leaked link reaches. Read this when the owner asks
-who can reach the room, shares the tailnet with other people, or wants the phone limited to the
-channel.
+how far a leaked link reaches.
 
 You draft; the owner applies. Never edit the tailnet policy yourself, even with console access:
 the policy also governs devices and routes you cannot see (`SKILL.md` policy 2).
-
-Contents:
-
-- What the app gives the policy to match
-- Draft A: tag the phone
-- Draft B: match the phone by address
-- Applying it safely
-- What is verified
 
 ## What the app gives the policy to match
 

@@ -4,16 +4,6 @@ Two duoduo hosts exchange mail, whether they belong to one owner or two. The **a
 the tether channel. The **joining host** logs in with the `duoduo-tether` command line and is woken
 by mail. Neither reads the other's memory, event log or session list.
 
-Contents:
-
-- What mail only means
-- 1. On the approving host
-- 2. On the joining host: connect
-- 3. On the joining host: wake its duoduo
-- 4. On the joining host: write the rule
-- 5. Acceptance
-- 6. Pitfalls
-
 ## What mail only means
 
 The owner picks **Mail only** on the authorize page. The connection can then read its own mail,
@@ -27,14 +17,14 @@ answer it and listen, and nothing else: `context`, `memory`, `events`, `addresse
 - For both sides to write first, connect a second time in the other direction. That needs a tether
   channel with a public URL on the other host too.
 
-It needs the channel at 0.3.0 or later on the approving host, `duoduo-tether` at 0.3.0 or later on
-the joining host, and duoduo 0.10.0 or later on both.
+The joining host needs `duoduo-tether` at 0.3.0 or later and duoduo 0.10.0 or later, like the
+approving host (`SKILL.md` step 1).
 
 ## 1. On the approving host
 
 1. Make sure tether is reachable and a passkey exists (`SKILL.md` steps 1 and 2).
 2. Agree the connection name with the owner. It names the other host's address, `tether:<name>`.
-3. Send the owner of the joining host the public URL and the name. Neither is a secret.
+3. Send the owner of the joining host the public URL and the name.
 4. When the owner has the login URL of section 2, they open it, pick **Mail only**, check the name
    and approve with the passkey. They approve only a login they expect right now.
 5. `duoduo channel tether list` must show the connection with scopes `sessions:notify (mail only)`.

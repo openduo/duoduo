@@ -1,7 +1,6 @@
 # A cerebellum someone else runs
 
-Read this when the owner's cerebellum is run by another person or service and reached through a
-Tailscale node they share. The channel needs only its `wss://` URL and a token; everything else
+The channel needs only its `wss://` URL and a token; everything else
 in `SKILL.md` is the same.
 
 ## The onboarding text comes first
@@ -49,9 +48,7 @@ channel reaches the cerebellum.
 
 ## Afterwards
 
-- The cerebellum's operator sees the room's audio and keeps its own records; say so to the owner
-  if the provider's text did not.
-- One channel per room: a second channel opening the same room on the same cerebellum takes it
-  over, and the first stops redialing (`superseded`, [channel.md](channel.md)).
+- The cerebellum's operator gets the room's audio and keeps its own records; say so to the owner if
+  the provider's text did not.
 - Moving to the owner's own cerebellum later changes only the two env keys
   ([operations.md](operations.md)).

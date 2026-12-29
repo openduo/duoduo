@@ -6,13 +6,6 @@ acts only through saved routines. Wake: a routine with a webhook trigger, regist
 doorbell. Ruled out: the app has no listener for MCP events, and scheduled routines fire at most
 every five minutes.
 
-Contents:
-
-- 1. What duoduo does on the host
-- 2. What the owner does in the Grok Bot app
-- 3. Handoff prompt
-- 4. Pitfalls that still apply
-
 ## 1. What duoduo does on the host
 
 - Nothing for the client document: Grok Bot presents Cursor's shared client document, with a
@@ -23,10 +16,9 @@ Contents:
   duoduo channel tether doorbell add <name> --url <routine webhook URL> --auth bearer
   ```
 
-  The key is read from stdin or `--secret-file`, never from an argument. It must not pass through
-  a chat or this session: the owner runs the command in a terminal on this host and pastes the key
-  on stdin, or writes it to a 0600 file whose path you pass (`mail.md`, Doorbells). Then
-  `doorbell list` shows it.
+  The key must not pass through a chat or this session: the owner pipes it in from a terminal on
+  this host, or writes it to a 0600 file whose path you pass (`mail.md`, Doorbells, the secret
+  table). Then `doorbell list` shows it.
 
 - Each mail POSTs `{"type":"mailbox.new","timestamp":…,"data":{}}` with
   `Authorization: Bearer <key>`, which starts one run of the routine.
@@ -84,7 +76,6 @@ answer it with SendMail (in_reply_to its id) and the text "<marker> received".
 
 ## 4. Pitfalls that still apply
 
-- The agent cannot see the webhook URL or key; they show only in the owner's routine panel.
 - A routine prompt that does not name `GetContext` and `RecordExperience` gives runs that skip
   them. The routine's saved prompt is the protocol.
 - After a tether upgrade changes the tool list, the app shows the new tools only after the server
@@ -92,5 +83,3 @@ answer it with SendMail (in_reply_to its id) and the text "<marker> received".
   `needsAuth` (`authentication_required`) until the owner logs in to them again. A reconnect
   through the authorize page is a new grant and drops the connection's doorbells (`mail.md`,
   Doorbells): check `doorbell list` and add it again.
-- The app runs an automatic safety review on MCP calls; the allow rules of section 2 let runs
-  answer without the owner.

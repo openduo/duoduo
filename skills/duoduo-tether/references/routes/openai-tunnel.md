@@ -1,9 +1,7 @@
 # OpenAI Secure MCP Tunnel (R7, OpenAI clients only)
 
-Route notes. Read `setup.md` first: what these notes are, the requirements every route meets, and
-the route-neutral sections (grant handover, verification, persistence and handoff) that apply here.
-
-## R7: OpenAI Secure MCP Tunnel (OpenAI clients only)
+Read [setup.md](setup.md) first: its requirements, grant handover, verification, persistence and
+handoff sections apply here.
 
 OpenAI's Secure MCP Tunnel connects a private MCP server to OpenAI products without an inbound
 port. OpenAI's `tunnel-client` runs on this host, polls OpenAI over outbound HTTPS
@@ -11,8 +9,6 @@ port. OpenAI's `tunnel-client` runs on this host, polls OpenAI over outbound HTT
 request to the local server, and returns the answer through the same tunnel. It is not a
 Cloudflare Tunnel. Source: OpenAI's guide "Secure MCP Tunnel" on developers.openai.com; read its
 current version before acting.
-
-When to use it: the owner wants no public MCP endpoint, and the assistant is an OpenAI client.
 
 What it covers and what it does not:
 
@@ -22,7 +18,8 @@ What it covers and what it does not:
   plugin submission or distribution.
 - It solves network reachability only. The tether channel's OAuth and the owner's passkey approval
   still apply to every connection.
-- When `tunnel-client` is not connected, requests through the tunnel fail until it reconnects.
+- When `tunnel-client` is not connected, requests through the tunnel fail until it reconnects; no
+  new approval is needed.
 - OpenAI carries the requests: it sees what the assistant sends and receives, as it already does as
   the client.
 
@@ -78,12 +75,8 @@ configuration.
   the API key.
 - Rollback: stop and remove the service; the owner deletes the tunnel in the Platform's tunnel
   settings and removes the ChatGPT app.
-- If `tunnel-client` stops, ChatGPT's calls fail until it reconnects. Restart the service; no new
-  approval.
 
 ## Grants
-
-Hand each to the owner as `setup.md` (Hand a grant to the owner) says.
 
 | Grant              | It grants                                                                                                     | Verify after                                                      |
 | ------------------ | ------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------- |

@@ -15,14 +15,12 @@ What exists before you start, and is not this skill's work:
 
 | Piece                                                    | Where it comes from                                                                                                                                                                                                                                       |
 | -------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| A cerebellum the owner can reach: `wss://` URL and token | The owner runs one, or someone runs it for them. Self-hosting it and its model services: [openduo/ambient](https://github.com/openduo/ambient), `docs/requirements.md`, `docs/deploy.md`, `services/`                                                     |
+| A cerebellum the owner can reach: `wss://` URL and token | The owner runs one, or someone runs it for them. Self-hosting it and its model services: [openduo/ambient](https://github.com/openduo/ambient/tree/v0.3.0), `docs/requirements.md`, `docs/deploy.md`, `services/`                                                     |
 | The 多多随身 app on the owner's iPhone                   | TestFlight beta: apply with the [sign-up form](https://docs.google.com/forms/d/e/1FAIpQLSfIUllzEsHU18l3q_K1SBo8FBx-GztPhzUKotWpp74mYAIH-A/viewform); the invitation arrives by email. Source: [openduo/pocket-ios](https://github.com/openduo/pocket-ios) |
 | A FoloToy AI Passport with pocket firmware (optional)    | [openduo/pocket-passport](https://github.com/openduo/pocket-passport), `docs/pocket/README.md`                                                                                                                                                            |
 | Tailscale on this host and an account for the phone      | The owner's own tailnet                                                                                                                                                                                                                                   |
 
 ## General policy
-
-Follow these throughout. Each rule carries its reason.
 
 1. **Tailnet only, never public.** The page and API are reached through `tailscale serve` (or an
    SSH tunnel for one machine), never `tailscale funnel` or any other public ingress. Reason:
@@ -66,7 +64,7 @@ On macOS, `tailscale` is the app's CLI by full path if it is not on `PATH`. Ask 
   [references/shared-cerebellum.md](references/shared-cerebellum.md) first: it covers accepting
   the shared node and getting the token without it passing through chat.
 - "Is 多多随身 installed on your iPhone, and is your Passport flashed with pocket firmware?"
-  If the app is not installed, give the owner the [TestFlight sign-up form](https://docs.google.com/forms/d/e/1FAIpQLSfIUllzEsHU18l3q_K1SBo8FBx-GztPhzUKotWpp74mYAIH-A/viewform) and continue
+  If the app is not installed, give the owner the TestFlight sign-up form (table above) and continue
   with the host steps while the invitation is pending.
 - "Which Tailscale account will the phone log in with?" It must be the same tailnet as this host.
 
@@ -80,11 +78,9 @@ duoduo channel install @openduo/channel-ambient
 duoduo channel list                        # shows ambient and its version, 0.3.0 or later
 ```
 
-Device pairing (step 6) needs channel 0.3.0 or later.
-
 The install also copies the kind config (`config/ambient.md`) into the daemon's kernel config
 directory when none is there. Do not edit its `bridge:` block: every key is required and the
-shipped values carry their basis. Verbs, endpoints and logs: [references/channel.md](references/channel.md).
+shipped values carry their basis.
 
 ### 2. The channel's environment
 
@@ -116,8 +112,8 @@ keys there, not under the plugin directory.
 ### 3. Create the pocket room
 
 Agree with the owner: a room id (`[A-Za-z0-9_-]+`, for example `my-phone`), the absolute workspace
-the room's agent works in, and the runtime (`claude`, `codex`, `grok`, `agy` or `pi`). None has a default.
-One room per phone.
+the room's agent works in, and the runtime (`claude`, `codex`, `grok`, `agy` or `pi`). None has a
+default.
 
 ```bash
 duoduo channel ambient room add <room_id> --workspace <absolute path> --runtime <runtime> \
@@ -128,19 +124,6 @@ duoduo channel ambient room list
 `--pocket` writes the pocket room's instance prompt: short answers, conclusion first, no markdown,
 because answers are read on the phone and the latest one on the Passport's 240×320 screen. The
 verb refuses a room that exists.
-
-Every published channel (0.1.0 and later) has the verb. If `room` is an unknown verb (a channel
-installed from an older source build), use the fallback script, with the same arguments and the
-same approval:
-
-```bash
-<this skill>/scripts/create-room.sh <room_id> <absolute path> <runtime> --pocket
-```
-
-It calls the daemon's `channel.spawn` over its Unix socket, refuses an existing room, and writes the
-pocket note into the room's `descriptor.md` when that body is empty. The read-only TCP port
-(`127.0.0.1:20233`) refuses `channel.spawn`; do not try it. Without the verb there is no
-`--name`; the page shows the room id.
 
 ### 4. Publish to the tailnet
 
@@ -206,11 +189,10 @@ Acceptance, done by the owner and confirmed to you:
 1. Type a message in the app; an answer from 多多 arrives.
 2. Hold to talk (按住说话 / Hold to Talk), say a sentence, release; the transcript appears and an
    answer follows.
-3. Optional: turn on ambient mode (the waveform button, top right); answers are spoken only while
-   it is on, otherwise shown.
+3. Optional: turn on ambient mode (the waveform button, top right); answers are then spoken.
 
-The app shows 在线 / Online. 多多暂时无法回复 means `daemon_ok` is false and 语音服务暂不可用 means
-`cerebellum_ok` is false ([references/pocket-app.md](references/pocket-app.md), Banners).
+The app shows 在线 / Online. Any other banner: [references/pocket-app.md](references/pocket-app.md),
+Banners.
 
 ### 7. Pair and use the Passport
 
@@ -232,14 +214,13 @@ touch: other serve routes, the tailnet policy, other channels.
 
 ## Later
 
-- A link for another phone or a browser, a lost phone to revoke, more or less permission, the
-  session viewer, notifications, everyone locked out after an upgrade:
+- Another phone or browser, a lost phone, permissions, the session viewer, notifications:
   [references/devices.md](references/devices.md).
-- Restart, upgrade, add a room, stop, roll back, a serve port that is taken, moving the channel
-  to another host: [references/operations.md](references/operations.md).
-- Something does not work (401, superseded, host not allowed, a room that will not start):
-  [references/channel.md](references/channel.md), Troubleshooting.
+- Restart, upgrade, add a room, stop, roll back, move to another host:
+  [references/operations.md](references/operations.md).
+- Something does not work, or what a setting or endpoint does:
+  [references/channel.md](references/channel.md).
 - The owner wants only the phone to reach the channel, not every tailnet device:
   [references/tailnet-acl.md](references/tailnet-acl.md). You draft; the owner applies.
-- App screens, banners and what they mean: [references/pocket-app.md](references/pocket-app.md).
-  Passport controls, settings, re-pairing: [references/passport.md](references/passport.md).
+- App screens: [references/pocket-app.md](references/pocket-app.md). Passport controls, settings,
+  re-pairing: [references/passport.md](references/passport.md).

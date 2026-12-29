@@ -1,7 +1,7 @@
 # Cloudflare tunnels: named (R3) and quick (R4)
 
-Route notes. Read `setup.md` first: what these notes are, the requirements every route meets, and
-the route-neutral sections (grant handover, verification, persistence and handoff) that apply here.
+Read [setup.md](setup.md) first: its requirements, grant handover, verification, persistence and
+handoff sections apply here.
 
 ## R3: Cloudflare named tunnel
 
@@ -64,14 +64,9 @@ The R3 handoff note lives beside the tunnel's config.
 
 ## Grants
 
-Hand each to the owner as `setup.md` (Hand a grant to the owner) says.
-
 | Grant                      | It grants                                                                                  | Verify after                                              |
 | -------------------------- | ------------------------------------------------------------------------------------------ | --------------------------------------------------------- |
 | `cloudflared tunnel login` | This machine's cloudflared may create tunnels and DNS records in the zone the owner picks. | `~/.cloudflared/cert.pem` exists; the zone is the owner's |
-
-Trust: Cloudflare terminates TLS (`setup.md`, Choose a route); tell the owner before choosing
-either.
 
 ## What is measured
 

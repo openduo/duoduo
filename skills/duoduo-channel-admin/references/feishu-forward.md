@@ -70,13 +70,12 @@ If the card says "Request not delivered", see Diagnose.
 
 ### A DM
 
-DMs keep today's setup card and have no request button. Find the chat id in
+The setup card in a DM has no request button. Find the chat id in
 the instance log (`duoduo channel feishu logs --instance <name>`): the line
 logged for each incoming message carries `"chatType":"p2p"`, the sender's
 open_id as `senderId`, and the chat id as `chatId`. The second segment of
 the DM's session key in `duoduo session list` is the same id. Then run the
-forward from the owner's terminal, or from main on the owner's word. Every
-message in a forwarded DM reaches the target.
+forward from the owner's terminal, or from main on the owner's word.
 
 ## Answer a forwarded chat (for the target session)
 
@@ -276,8 +275,7 @@ duoduo channel feishu ask     [--instance <name>] --chat <chat_id> [--reply-to <
   `--help` on any verb prints its usage.
 - A `send` run from a session is recorded in the spine as one `channel.sent`
   event under that session, carrying what Feishu accepted (the text, or the
-  file name); the dashboard shows it as `SENT`. It is a record only, and an
-  older daemon just leaves it out (0.8.10+).
+  file name); the dashboard shows it as `SENT`.
 
 ### The imlog
 
@@ -293,7 +291,7 @@ moved, the new target sees the whole history and can answer earlier ids. The
 same group forwarded on two instances has two imlogs with two id sequences.
 The file grows with the chat.
 
-**A group with its own session (0.9.1+).** Every message of the group is
+**A group with its own session.** Every message of the group is
 appended to the group's imlog in arrival order, whether or not it mentions
 the bot; the file is never rotated. When a mention wakes the session, the
 turn carries the waking message itself, preceded by a short channel block
@@ -302,9 +300,7 @@ the previous message that woke the session (on the first wake, everything
 before this message). The unread messages are not pasted into the turn; read
 them from the imlog as far as the message needs. A group with
 `require_mention` off gets no block, but its imlog is still written. The
-bot's own replies are not imlog rows. Earlier releases kept a separate
-group-context store and pasted the unread messages inline; leftover files of
-that store stay on disk untouched.
+bot's own replies are not imlog rows.
 
 ### Who may do what
 

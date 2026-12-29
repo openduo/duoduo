@@ -1,18 +1,5 @@
 # Running the tether channel
 
-Day-to-day operation after setup: reading status, the channel's limits, what to do when something
-changes or breaks, and what is measured. Read it from `SKILL.md` "Later", when the owner asks to
-change a limit, or when a connection, passkey, doorbell or the hostname changes.
-
-Contents:
-
-- Status and list
-- Tokens
-- Limits
-- Events
-- Compromise
-- What is measured
-
 ## Status and list
 
 `duoduo channel tether status` shows the public URL (or `Public URL not set: no OAuth or MCP route
@@ -21,7 +8,7 @@ today's record counts per connection name and client. While a public URL is set 
 exists it adds a warning line (why: `SKILL.md` step 2).
 
 `duoduo channel tether list` shows each connection: connection name, client name (its own claim),
-`client_id`, `grant_id`, access, approval time, last use since the channel started. A connection
+`client_id`, grant id, scopes, approval time, last use since the channel started. A connection
 bound to an earlier public URL is refused on every call: `list` gives it a `refused` line naming the
 old URL, and `status` counts it as refused, apart from the connected ones, until it is revoked.
 
@@ -47,8 +34,9 @@ never tell the owner an assistant will need approval again because its token run
 ## Limits
 
 The channel's size and time limits have defaults; leave them unset unless the owner asks to change
-one. The keys are in the channel's own documentation, and `duoduo channel tether status` names an
-invalid one.
+one. The keys and defaults are in the channel's
+[deployment notes](https://github.com/openduo/tether/blob/main/docs/deployment.md), and
+`duoduo channel tether status` names an invalid one.
 
 ## Events
 
@@ -70,24 +58,22 @@ invalid one.
 If an assistant or its machine may be compromised: revoke every connected assistant
 `duoduo channel tether list` shows, including ones you do not recognise, and check what the sessions
 it mailed did. Have the owner rotate every secret (an API key, a password) that ever appeared in
-a message or reply: an assistant reads those in full (`mail.md`, Mail). On pre-0.10 hosts only, if a session acted on its requests
-and the optional remote listener is active, use the matching legacy CLI to run `duoduo daemon token new --force >/dev/null` and
-`duoduo daemon restart -r 'rotate the remote token after a connected-assistant compromise'`.
+a message or reply: an assistant reads those in full (`mail.md`, Mail).
 
 ## What is measured
 
-| Fact                                                                                                                                                                  | Status                                                                                                                                        |
-| --------------------------------------------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------- |
-| MCP endpoint, OAuth, passkey enrollment and approval                                                                                                                  | Measured on a macOS host. Check the `passkey` verb exists (`SKILL.md` step 1)                                                                 |
-| Client documents hosted by the channel (`client add`) for a self-built agent with a loopback callback                                                                 | Measured on a macOS host with a self-built agent                                                                                              |
-| Assistant mail: a session's `Notify` to `tether:<name>`, the assistant's `ReadMail` and `SendMail` reply                                                              | Measured on a macOS host with ChatGPT, Grok Bot and a self-built agent                                                                        |
-| Grok Bot woken by a `bearer` doorbell on a webhook-triggered routine in the Grok Bot app; ChatGPT subscribing itself through MCP Events                               | Measured on a macOS host (the subscription was created; a wake-up by it is not yet observed)                                                  |
-| The `duoduo-tether` command line and its built-in client: login, the commands, `listen` and `listen --follow`                                                         | Tested in the channel's own suite; not yet checked on a host                                                                                  |
-| Claude Code woken by a background `duoduo-tether listen`; Muse woken by `listen` as a tracked foreground process, after moving its existing token into the token file | Measured on a host: test mails answered unprompted                                                                                            |
-| Claude Code woken by `listen --follow` under Monitor; Codex; the unattended `listen` + `claude -p` loop                                                               | Not yet measured                                                                                                                              |
-| `login --via` (requests to a private origin, token bound to the public URL); `listen` exiting 4 when a connection attempt fails                                       | Measured on a host (0.2.4 pre-release): a Linux agent logged in with `--via`, a mail woke it, and an unused private port made `listen` exit 4 |
-| Two duoduo hosts by mail only: `clients/duoduo-peer.md` from login to an unprompted answer                                                                            | Measured between two macOS hosts (0.3.0 pre-release)                                                                                          |
-| Redacted `ReadEvents`                                                                                                                                                 | Tested in the channel's own suite; not yet checked on a host                                                                                  |
-| Command syntax in the route notes                                                                                                                                     | Read from `--help` of tailscale 1.102 and cloudflared 2026.9. Check `--help` on the host; flags change between versions                       |
+| Fact                                                                                                                                                                  | Status                                                                                                                    |
+| --------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------- |
+| MCP endpoint, OAuth, passkey enrollment and approval                                                                                                                  | Measured on a macOS host                                                                                                  |
+| Client documents hosted by the channel (`client add`) for a self-built agent with a loopback callback                                                                 | Measured on a macOS host with a self-built agent                                                                          |
+| Assistant mail: a session's `Notify` to `tether:<name>`, the assistant's `ReadMail` and `SendMail` reply                                                              | Measured on a macOS host with ChatGPT, Grok Bot and a self-built agent                                                    |
+| Grok Bot woken by a `bearer` doorbell on a webhook-triggered routine in the Grok Bot app; ChatGPT subscribing itself through MCP Events                               | Measured on a macOS host (the subscription was created; a wake-up by it is not yet observed)                              |
+| The `duoduo-tether` command line and its built-in client: login, the commands, `listen` and `listen --follow`                                                         | Tested in the channel's own suite; not yet checked on a host                                                              |
+| Claude Code woken by a background `duoduo-tether listen`; Muse woken by `listen` as a tracked foreground process, after moving its existing token into the token file | Measured on a host: test mails answered unprompted                                                                        |
+| Claude Code woken by `listen --follow` under Monitor; Codex; the unattended `listen` + `claude -p` loop                                                               | Not yet measured                                                                                                          |
+| `login --via` (requests to a private origin, token bound to the public URL); `listen` exiting 4 when a connection attempt fails                                       | Measured on a host: a Linux agent logged in with `--via`, a mail woke it, and an unused private port made `listen` exit 4 |
+| Two duoduo hosts by mail only: `clients/duoduo-peer.md` from login to an unprompted answer                                                                            | Measured between two macOS hosts                                                                                          |
+| Redacted `ReadEvents`                                                                                                                                                 | Tested in the channel's own suite; not yet checked on a host                                                              |
+| Command syntax in the route notes                                                                                                                                     | Read from `--help` of tailscale 1.102 and cloudflared 2026.9. Check `--help` on the host; flags change between versions   |
 
 What is measured for each route is in its notes file.

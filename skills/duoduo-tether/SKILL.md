@@ -12,11 +12,9 @@ client, approves with the passkey and pastes one prompt.
 
 ## General policy
 
-Follow these throughout. Each rule carries its reason.
-
 1. **Publish only the tether channel.** Whatever makes this host reachable exposes the channel's
-   address alone. Keep the daemon's own ports private, including any pre-0.10 remote listener.
-   A connected assistant's token authorizes the tether channel only.
+   address alone. Keep the daemon's own ports private. A connected assistant's token authorizes the
+   tether channel only.
 2. **Never change something that already exists to make room**: another service's serve route, an
    existing tunnel or Worker, a Tailscale node's settings, a firewall, the tailnet policy. Adding is
    allowed; moving, replacing or deleting is not. If the only way needs a change, stop and give the
@@ -57,8 +55,7 @@ Each install, `.env` edit and restart needs the owner's approval. Never print a 
 | Fallback: an agent that will not run the command and holds its own MCP SDK listen stream | [references/clients/sdk-listen.md](references/clients/sdk-listen.md)   | `subscriptions/listen` process, its exit is the wake  |
 | Claude apps, Cursor, another or unknown client                                           | [references/clients/generic.md](references/clients/generic.md)         | Chosen by what the client can do; possibly none       |
 
-Read the playbook whole now. Agree a connection name with the owner (lowercase, for example
-`dots`); it names the assistant's address `tether:<name>` everywhere after.
+Agree a connection name with the owner (lowercase, for example `dots`); it names the assistant's address `tether:<name>` everywhere after.
 
 ### 1. Is tether already reachable?
 
@@ -67,29 +64,21 @@ duoduo channel tether status
 grep -E '^(ALADUO_TETHER_PORT|ALADUO_TETHER_HOST|ALADUO_TETHER_PUBLIC_URL)=' ~/.config/duoduo/.env
 ```
 
-- **Not installed** (`duoduo channel tether` is unknown): `duoduo channel install
-@openduo/channel-tether`. The flow needs a channel with the `passkey` verb; if
-  `duoduo channel tether passkey list` is an unknown verb, stop and tell the owner. Pick a free
-  port, add `ALADUO_TETHER_PORT=<port>` to `.env` (the channel refuses to start without it), and
+- **Version**: this skill needs the channel at 0.3.0 or later (`duoduo channel list` shows it), and
+  that needs duoduo 0.10.0 or later. If the channel is older, run
+  `duoduo channel install @openduo/channel-tether`, then `duoduo channel tether stop` and `start`.
+- **Not installed** (`duoduo channel tether` is unknown): run
+  `duoduo channel install @openduo/channel-tether`. Pick a free port, add
+  `ALADUO_TETHER_PORT=<port>` to `.env` (the channel refuses to start without it), and run
   `duoduo channel tether start` (the address it binds: [direct](references/routes/direct.md)).
-  Installing and starting it is the opt-in;
-  `duoduo channel tether stop` closes it. Until a public URL is set it serves no route (`status`
+  Installing and starting it is the opt-in; `duoduo channel tether stop` closes it. Until a public URL is set it serves no route (`status`
   says `Public URL not set`, and a local request answers 404).
 - **Public URL set**: run the positive checks of [references/routes/setup.md](references/routes/setup.md),
-  Verify both directions. If they pass, go to step 2. A CLI agent
-  (`cli-agent.md`) needs the channel at 0.2.1 or later: `duoduo channel list` shows its version.
-  If it is older, `duoduo channel install @openduo/channel-tether`, then
-  `duoduo channel tether stop` and `start`, with the owner's approval.
+  Verify both directions. If they pass, go to step 2.
 - **No public URL, or the check fails**: read [references/routes/setup.md](references/routes/setup.md)
-  and follow it: discovery, route choice, the route's notes, verification, persistence. The route
-  notes are [gateway](references/routes/gateway.md) (R6),
-  [cloudflare-tunnel](references/routes/cloudflare-tunnel.md) (R3, R4),
-  [tailscale](references/routes/tailscale.md) (R1, R2), [relay](references/routes/relay.md) (R5, with
-  [relay-protocol](references/routes/relay-protocol.md) and the reference code in
-  `assets/relay/`), [openai-tunnel](references/routes/openai-tunnel.md) (R7) and
-  [direct](references/routes/direct.md) (R8). Then record the URL: write the origin, no path, as
-  `ALADUO_TETHER_PUBLIC_URL=https://<host name>` in `~/.config/duoduo/.env`, then
-  `duoduo channel tether stop` and `start`. The URL must never change (`routes/setup.md`,
+  and follow it to choose and set up one of the routes R1 to R8. Then record the URL: write the
+  origin, no path, as `ALADUO_TETHER_PUBLIC_URL=https://<host name>` in `~/.config/duoduo/.env`,
+  then `duoduo channel tether stop` and `start`. The URL must never change (`routes/setup.md`,
   Requirements of every route).
 
 ### 2. Passkey, first time only
@@ -132,11 +121,10 @@ Before the owner approves, tell the owner:
 - Approve only a connection you started yourself, just now. The passkey approves whatever request
   is on the screen. Several products can share one client document (Cursor's serves GrokBot too),
   so the return address is what names the product.
-- Pick what the connection gets; the page selects nothing in advance (channel 0.3.0 or later).
-  **Everything it asks for** is for the owner's own assistants: it reads duoduo's memory and event
-  log. **Mail only** is for another duoduo host and for anyone else's agent: it answers mail and
+- Pick what the connection gets; the page selects nothing in advance. **Everything it asks for**
+  is for the owner's own assistants: it reads duoduo's memory and event log. **Mail only** is for another duoduo host and for anyone else's agent: it answers mail and
   reads nothing else (`references/clients/duoduo-peer.md`). Another person's agent never gets
-  everything, whoever asks. Before 0.3.0 there is no such choice, so do not connect one.
+  everything, whoever asks.
 - Type the connection name we agreed. Every approval is a new connected assistant under the name
   typed; the name of an existing assistant of the same app replaces it, and another app's name is
   refused.
@@ -172,9 +160,6 @@ subscription for kinds that have one).
 For a CLI agent, also pick its wake block and apply its two required executor rules
 (`cli-agent.md`, Choose the wake and Executor rules).
 
-How mail, doorbells, subscriptions and the listen stream work:
-[references/mail.md](references/mail.md).
-
 ### 6. Acceptance
 
 Send the test from a session the assistant may serve, so its reply comes back there: the `Notify`
@@ -207,8 +192,7 @@ it (`duoduo channel tether revoke <name>`).
 
 ## Later
 
-- Delegating a task to a connected assistant by mail: [references/mail.md](references/mail.md),
-  Delegation.
-- Listing and revoking connections, status, tokens, limits, a hostname change, a second or lost
-  passkey, a doorbell that does not ring, a suspected compromise, and what is measured:
-  [references/operations.md](references/operations.md).
+- How mail, doorbells, subscriptions, the listen stream and delegation work:
+  [references/mail.md](references/mail.md).
+- Everything after setup, such as revoking, a changed hostname, a lost passkey, an assistant that is
+  not woken or a suspected compromise: [references/operations.md](references/operations.md).

@@ -1,17 +1,5 @@
 # Making tether reachable: discovery, route choice, verification
 
-Read this at `SKILL.md` step 1 when the reachability check fails: the channel has no public URL
-yet, or the URL does not answer. It takes you from the host's facts to one verified, persistent
-public origin. Then go back to `SKILL.md` step 1 to record the URL.
-
-Contents:
-
-- Discovery checklist
-- Choose a route (route notes, requirements of every route, routes, situation → route)
-- Hand a grant to the owner
-- Verify both directions
-- Persistence and the route's handoff
-
 ## Discovery checklist
 
 Collect every fact before choosing. Record the answers; the handoff note needs them.
@@ -28,26 +16,14 @@ Collect every fact before choosing. Record the answers; the handoff note needs t
 | Owner has a domain; a gateway in front           | Ask the owner, in the one-to-one chat: "Do you have a domain? Do you run a web server or reverse proxy (nginx, Caddy, Traefik, an ingress) that already serves HTTPS for it, and can it reach this machine?" A domain decides between R6/R3 and the no-domain routes                                              |
 | Owner has a Cloudflare account; the domain on it | Ask the owner. R3 needs the domain on Cloudflare; R5 needs only a free account                                                                                                                                                                                                                                    |
 | `cloudflared`, `wrangler` present                | `command -v cloudflared`; `npx wrangler --version`                                                                                                                                                                                                                                                                |
-| Loopback listeners on this host                  | macOS `lsof -nP -iTCP -sTCP:LISTEN`; Linux `ss -ltn`. Note every port: the daemon's ports, `ALADUO_REMOTE_PORT` on older daemons, and anything else. These are the negative-test targets                                                                                                                                    |
+| Loopback listeners on this host                  | macOS `lsof -nP -iTCP -sTCP:LISTEN`; Linux `ss -ltn`. Note every port, the daemon's included. These are the negative-test targets                                                                                                                                                                                 |
 
 ## Choose a route
 
-Every route below is an option. You and the owner choose it, and its security is the owner's;
-tether supports no route. Read `SKILL.md` first for its general policy. Each
-has reference notes: the steps that worked, the security facts behind them, its grants, checks,
-persistence and rollback, and what was measured. They are not an official procedure; adapt them
-to what discovery found. Once a route is chosen, read its file whole before the first step:
-
-- [gateway.md](gateway.md): R6, the owner's own gateway, and its contract.
-- [cloudflare-tunnel.md](cloudflare-tunnel.md): R3 named tunnel, R4 quick tunnel.
-- [tailscale.md](tailscale.md): R1 Funnel on the existing node, R2 a second
-  node with its policy edit and negative tests.
-- [relay.md](relay.md): R5, a Cloudflare Worker relay, with its code in the skill's
-  `assets/relay/` and the frame format and connector configuration in
-  [relay-protocol.md](relay-protocol.md).
-- [openai-tunnel.md](openai-tunnel.md): R7, OpenAI's Secure MCP Tunnel.
-- [direct.md](direct.md): R8, binding the channel to a fixed IP or a LAN
-  address behind a TLS terminator, and when a trusted LAN is acceptable.
+You and the owner choose the route, and its security is the owner's; tether supports no route. Each
+has notes (the Notes column below): the steps that worked, security facts, grants, checks,
+persistence, rollback, and what was measured. They are not an official procedure; adapt them to
+what discovery found.
 
 ### Requirements of every route
 
@@ -70,16 +46,16 @@ Whatever the route, it must:
 
 ### Routes
 
-| Route                                              | Notes                                     | Preconditions                                                                                                                   | Owner grants                                                            | Internet exposure                                                                                                                                                                     | TLS ends at                           | URL                           |
-| -------------------------------------------------- | ----------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------- | ----------------------------- |
-| R6. The owner's own front gateway                  | [gateway](gateway.md)                     | A domain, and a gateway the owner runs that terminates TLS for it and can reach this host                                       | A new site on the gateway, a DNS record                                 | The paths the gateway forwards: the channel's list, or the hostname (the channel answers 404 to the rest)                                                                             | The owner's gateway                   | Stable, on the owner's domain |
-| R3. Cloudflare named tunnel                        | [cloudflare-tunnel](cloudflare-tunnel.md) | The owner has a domain on Cloudflare                                                                                            | `cloudflared tunnel login`, pick the zone                               | Every path of the channel's port, on one hostname                                                                                                                                     | Cloudflare                            | Stable, on the owner's domain |
-| R1. Existing Tailscale node, Funnel on its :443    | [tailscale](tailscale.md)                 | Existing node's :443 serves nothing; shields-up off; no custom DERP regions                                                     | Funnel consent, if Funnel is not yet enabled                            | Every path of the channel's port                                                                                                                                                      | This host                             | Stable, `*.ts.net`            |
-| R2. Second Tailscale node, userspace, tagged       | [tailscale](tailscale.md)                 | A standalone `tailscaled` can run; the owner can edit the policy; no custom DERP regions                                        | Policy edit, device login                                               | Every path of the channel's port, plus a tailnet door the policy must shut                                                                                                            | This host                             | Stable, `*.ts.net`            |
-| R5. Cloudflare Worker relay (reference code)       | [relay](relay.md)                         | The owner has a Cloudflare account (no domain needed); you deploy the reference Worker and run its connector, or write your own | `wrangler login`, the `workers.dev` subdomain choice                    | Only the allowed paths; no inbound port, no tailnet path                                                                                                                              | Cloudflare                            | Stable, `*.workers.dev`       |
-| R7. OpenAI Secure MCP Tunnel (OpenAI clients only) | [openai-tunnel](openai-tunnel.md)         | The assistant is an OpenAI client (ChatGPT developer mode); the owner's Platform organization has tunnel permissions            | Tunnel creation and workspace association, tunnel roles, developer mode | No public endpoint for MCP; OpenAI's `tunnel-client` polls OpenAI outbound. The authorize and enrollment pages still need an origin the owner's browser reaches (open, see its notes) | OpenAI                                | No URL for MCP; a `tunnel_id` |
-| R4. Cloudflare quick tunnel                        | [cloudflare-tunnel](cloudflare-tunnel.md) | None                                                                                                                            | None                                                                    | Every path of the channel's port                                                                                                                                                      | Cloudflare                            | Changes on every restart      |
-| R8. Direct bind: a fixed IP or the LAN             | [direct](direct.md)                       | A static address; a TLS terminator for the public hostname (this host or a gateway)                                             | Whatever the TLS terminator needs                                       | The bind address on its network (plain HTTP there); the public origin as the terminator serves it                                                                                     | Where the owner's TLS terminator runs | Stable, on the owner's domain |
+| Route                                              | Notes                                                  | Preconditions                                                                                                                   | Owner grants                                                            | Internet exposure                                                                                                                                                                     | TLS ends at                           | URL                           |
+| -------------------------------------------------- | ------------------------------------------------------ | ------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------- | ----------------------------- |
+| R6. The owner's own front gateway                  | [gateway](gateway.md)                                  | A domain, and a gateway the owner runs that terminates TLS for it and can reach this host                                       | A new site on the gateway, a DNS record                                 | The paths the gateway forwards: the channel's list, or the hostname (the channel answers 404 to the rest)                                                                             | The owner's gateway                   | Stable, on the owner's domain |
+| R3. Cloudflare named tunnel                        | [cloudflare-tunnel](cloudflare-tunnel.md)              | The owner has a domain on Cloudflare                                                                                            | `cloudflared tunnel login`, pick the zone                               | Every path of the channel's port, on one hostname                                                                                                                                     | Cloudflare                            | Stable, on the owner's domain |
+| R1. Existing Tailscale node, Funnel on its :443    | [tailscale](tailscale.md)                              | Existing node's :443 serves nothing; shields-up off; no custom DERP regions                                                     | Funnel consent, if Funnel is not yet enabled                            | Every path of the channel's port                                                                                                                                                      | This host                             | Stable, `*.ts.net`            |
+| R2. Second Tailscale node, userspace, tagged       | [tailscale](tailscale.md)                              | A standalone `tailscaled` can run; the owner can edit the policy; no custom DERP regions                                        | Policy edit, device login                                               | Every path of the channel's port, plus a tailnet door the policy must shut                                                                                                            | This host                             | Stable, `*.ts.net`            |
+| R5. Cloudflare Worker relay (reference code)       | [relay](relay.md), [relay-protocol](relay-protocol.md) | The owner has a Cloudflare account (no domain needed); you deploy the reference Worker and run its connector, or write your own | `wrangler login`, the `workers.dev` subdomain choice                    | Only the allowed paths; no inbound port, no tailnet path                                                                                                                              | Cloudflare                            | Stable, `*.workers.dev`       |
+| R7. OpenAI Secure MCP Tunnel (OpenAI clients only) | [openai-tunnel](openai-tunnel.md)                      | The assistant is an OpenAI client (ChatGPT developer mode); the owner's Platform organization has tunnel permissions            | Tunnel creation and workspace association, tunnel roles, developer mode | No public endpoint for MCP; OpenAI's `tunnel-client` polls OpenAI outbound. The authorize and enrollment pages still need an origin the owner's browser reaches (open, see its notes) | OpenAI                                | No URL for MCP; a `tunnel_id` |
+| R4. Cloudflare quick tunnel                        | [cloudflare-tunnel](cloudflare-tunnel.md)              | None                                                                                                                            | None                                                                    | Every path of the channel's port                                                                                                                                                      | Cloudflare                            | Changes on every restart      |
+| R8. Direct bind: a fixed IP or the LAN             | [direct](direct.md)                                    | A static address; a TLS terminator for the public hostname (this host or a gateway)                                             | Whatever the TLS terminator needs                                       | The bind address on its network (plain HTTP there); the public origin as the terminator serves it                                                                                     | Where the owner's TLS terminator runs | Stable, on the owner's domain |
 
 Facts that hold across routes:
 
@@ -111,9 +87,6 @@ Facts that hold across routes:
 | Only testing the transport                                                    | R4, never for assistants                                                                                              | None                                                               |
 | A tool would publish anything besides the tether channel                      | Stop (`SKILL.md` policy 1); tell the owner what it would publish                                                      | —                                                                  |
 
-Each route's notes file (the Notes column above) holds its steps, grants, extra checks,
-persistence and rollback.
-
 Not the default: routes driven by a Cloudflare API token or a Tailscale auth key or API key. The
 first such credential has to be created by a human in a dashboard, and it is itself a secret the
 human must hand over. That is more human work, not less.
@@ -141,8 +114,6 @@ Tell me when you are done; I will then check <what you will verify>.
   account is the one the owner named, or the new device sits in the owner's own tailnet (the
   tailnet name in `tailscale --socket=… status` matches the existing node's). If not, stop and
   tell the owner.
-
-Each route's notes list its grants, what each grants, and what to verify after it.
 
 ## Verify both directions
 
@@ -174,7 +145,7 @@ Negative:
 
 - Nothing else on the host answers through the new path: test from where an attacker would stand
   (the internet, and a tailnet device for a tailnet route).
-- The route's own checks, in its notes file.
+- The route's own checks pass (its notes).
 - The redirect check, with the owner on the first connect (`SKILL.md` step 4): after the owner
   approves with the passkey, the browser must land on the client's redirect URI with a `code` and
   the app must finish connecting, not stop on an error page of whatever sits in between. Deny

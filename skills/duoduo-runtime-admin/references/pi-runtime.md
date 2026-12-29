@@ -1,152 +1,60 @@
-# Pi Runtime
+# Pi runtime
 
 Contents:
 
-- [Prerequisites](#prerequisites)
-- [Host-Mode Availability](#host-mode-availability)
-- [Configuring a provider](#configuring-a-provider)
-- [Runtime Selection](#runtime-selection)
-- [`/model` and `/effort` on pi](#model-and-effort-on-pi)
-- [Applying a change to `~/.pi/agent`](#applying-a-change-to-piagent)
-- [Subconscious partitions](#subconscious-partitions)
-- [ManageJob](#managejob)
-- [Context and compaction](#context-and-compaction)
-- [Caveats](#caveats)
+- [Setup](#setup)
+- [Provider credentials](#provider-credentials)
+- [Custom endpoints in `models.json`](#custom-endpoints-in-modelsjson)
+- [Checking a provider](#checking-a-provider)
+- [When a change takes effect](#when-a-change-takes-effect)
+- [Extensions and skills](#extensions-and-skills)
+- [Channels, jobs, partitions](#channels-jobs-partitions)
+- [Compaction](#compaction)
+- [One-character replies](#one-character-replies)
+- [Behaviour to know](#behaviour-to-know)
 
-Use this reference before enabling or explaining Pi support.
+## Setup
 
-## Prerequisites
+duoduo runs the owner's own `pi` from the daemon's PATH and loads a duoduo
+extension into it for that process only. It neither ships nor updates pi.
 
-Duoduo runs the user's `pi` executable on the daemon's PATH. The CLI
-loads a duoduo extension and supplies its own Pi APIs. The user controls
-the Pi version. Duoduo does not update it or provide a backup copy.
+- The daemon checks `pi --version`. This does not prove that the version
+  supports the duoduo extension or that a provider works. When pi starts but the
+  session cannot open, check those two.
+- A pi session needs a model, always as `provider/modelId`. There is no default:
+  without one the turn is refused.
+- The profile is `~/.pi/agent`, or `PI_CODING_AGENT_DIR` when the daemon's
+  environment sets it.
+- duoduo has no setting that gives pi a key. Channel descriptors and duoduo
+  model profiles do not reach pi. Only pi's own files and the daemon's
+  environment do.
 
-Check the following before selecting Pi.
+## Provider credentials
 
-- **CLI availability.** Run `pi --version` as the daemon's user with
-  the daemon's PATH. A terminal may have a different PATH.
-- **Model selection.** Choose `provider/modelId` with `/model` or supply
-  a model through the relevant runtime, channel, job or partition
-  settings. A saved choice takes precedence over job frontmatter. A
-  Pi session with no model refuses the turn.
-- **Pi profile.** Duoduo uses the account's providers and credentials,
-  including providers registered by extensions. The applicable resource
-  settings determine which extensions and skills load. Session history
-  and the model cache live under duoduo's runtime directory. Duoduo
-  loads its extension for the current process only.
+pi looks in this order: the provider's entry in `auth.json`, then the
+environment variable, then `apiKey` in `models.json`.
 
-## Host-Mode Availability
+| way | notes |
+| --- | --- |
+| `/login` in an interactive `pi` | the only way to use a subscription (Claude, ChatGPT, GitHub Copilot, xAI, …). Tokens go to `auth.json` and refresh themselves. Over SSH the browser cannot reach the callback; paste the final redirect URL or code into the prompt (documented by pi for OpenRouter, not verified for every provider) |
+| `~/.pi/agent/auth.json` | a flat map, file mode `0600`: `{"deepseek": {"type": "api_key", "key": "sk-…"}}` |
+| environment variable | names are in `pi --help`. It must be in the **daemon's** environment, not your shell's: put it in `~/.config/duoduo/.env` and restart the daemon |
 
-The daemon lists Pi on setup cards and in ManageJob when
-`pi --version` succeeds at startup. If the command is missing or fails,
-Pi is omitted. An existing Pi session stays bound to Pi. A failed
-availability check is retried on the next message. Restarting the daemon
-refreshes the list of choices.
+- A key value can be a literal, `$ENV_VAR`, or `!command`, which uses the
+  command's output and keeps the secret out of the file and the environment.
+- "It works when I run pi, but not in duoduo" is almost always a key that is
+  only in the shell.
+- When duoduo uses the local Claude Code login, the daemon removes the
+  `ANTHROPIC_*` variables ([runtime-settings.md](runtime-settings.md#the-env-file)).
+  Use `auth.json` for pi's `anthropic` provider.
+- Do not hand-edit OAuth entries; run `/login` again.
+- Never run `pi auth print-api-key` or `print-bearer-token` where the output
+  reaches a chat or log, and never pass a key as a command argument.
 
-The version check does not verify extension compatibility or provider
-access. Check the selected model and the user's Pi profile separately.
-A daemon normally reads the owner's `~/.pi/agent`. Check for an explicit
-`PI_CODING_AGENT_DIR` if the profiles differ.
+## Custom endpoints in `models.json`
 
-Duoduo has no config key that hands pi a provider credential: channel
-descriptors and model profiles do not reach it, so putting a pi key
-there does nothing. The two carriers that work are pi's own
-`auth.json` / `models.json` and the daemon's environment — see
-"Configuring a provider" below.
-
-## Configuring a provider
-
-Check the executable under the account that runs the daemon.
-
-```bash
-command -v pi
-pi --version
-pi --help
-```
-
-Use that CLI to configure the provider. Both Pi and duoduo use the
-profile's `auth.json` and `models.json`. Keep credentials in the
-owner's terminal. Environment variables must reach the daemon process.
-
-### Credential resolution order
-
-Pi resolves a provider's credential in this order — later sources are only
-consulted when the earlier ones are absent:
-
-1. `--api-key` on the CLI (not a duoduo path; the daemon never passes it)
-2. `auth.json` entry — API key or OAuth token
-3. environment variable
-4. the provider's own `apiKey` in `models.json`
-
-### Path A — `/login` (a human at a terminal)
-
-Start `pi` interactively and run `/login`. This is the only path
-that gets **subscription OAuth** (Claude Pro/Max, ChatGPT Plus/Pro, GitHub
-Copilot, xAI, OpenRouter, Radius); tokens land in `auth.json` and refresh
-themselves. `/login <provider-id>` targets one provider directly, including a
-custom one declared in `models.json`. `/logout` clears it.
-
-Over SSH the browser cannot reach the loopback callback. Pi's own docs give
-the fallback for the OpenRouter PKCE flow — paste the final redirect URL or
-authorization code into the login prompt. Try that before concluding a
-subscription login is impossible on a remote host; whether every provider's
-flow offers it is not something this reference has verified.
-
-### Path B — write `auth.json` (no TUI at all)
-
-The file is a flat map of provider id → credential — no wrapper key, unlike
-`models.json` below. An API-key entry:
-
-```json
-{
-  "deepseek": { "type": "api_key", "key": "sk-..." },
-  "openai":   { "type": "api_key", "key": "!op read op://vault/openai/credential" }
-}
-```
-
-`key` takes the same three forms everywhere pi reads a credential: a literal, a
-`$ENV_VAR` / `${ENV_VAR}` indirection, or `!command` — the last runs a program
-and uses its stdout, which is how a host keeps the secret in a manager instead
-of on disk. It is also the form immune to a scrubbed daemon environment.
-
-Keep the file `0600` (pi writes it that way itself). This is the whole
-mechanism for API-key providers — no registration step, and the worker picks
-the file up on its **next build** (see the table above).
-
-OAuth entries live in the same file and are written by `/login`; they carry
-`{"type":"oauth","access":…,"refresh":…,"expires":…}` and refresh themselves.
-Hand-editing those is not a supported path — re-run `/login` instead.
-
-### Path C — environment variable
-
-Every built-in provider has an env var name (`ANTHROPIC_API_KEY`,
-`OPENAI_API_KEY`, `DEEPSEEK_API_KEY`, `GEMINI_API_KEY`, `OPENROUTER_API_KEY`,
-`GROQ_API_KEY`, …). Do not transcribe a list from memory — `pi --help`
-prints the current one, which is the same map pi resolves against.
-
-An env var alone is sufficient: no `auth.json` entry is needed for a built-in
-provider. **But it must be in the DAEMON's environment**, not the operator's
-shell — that mismatch is the single most common "it works when I run pi, not
-in duoduo" report.
-
-`~/.config/duoduo/.env` is the carrier: the daemon loads that file at boot and
-every key in it goes into the daemon's environment, not just the `ALADUO_*`
-ones. It never overrides a variable the process already has, so a value
-inherited from the launching shell wins over the file. On deployments that
-start the daemon with a scrubbed environment (`env -i`), the file still loads —
-what a scrub costs you is the shell-exported variables, so the file is the more
-reliable of the two. One exception to know: when the host's Claude auth source
-is the local Claude Code login, the daemon deliberately clears the
-`ANTHROPIC_*` model vars after loading, so that specific family is not a
-dependable way to feed pi's `anthropic` provider — use `auth.json` for it.
-
-A `.env` edit reaches pi only after a daemon restart; the file is read at boot.
-
-### Path D — `models.json` for an endpoint pi does not know
-
-Self-hosted, gateway, or any OpenAI/Anthropic/Google-compatible endpoint. A
-provider entry declares `baseUrl`, `api`, `apiKey`, and its own `models` list —
-pi does **not** probe `/v1/models`, so what you declare is what it knows:
+For any endpoint that is not one of pi's built-in providers. Aliyun Bailian /
+DashScope is not built in; only `qwen-token-plan*` is.
 
 ```json
 {
@@ -156,394 +64,142 @@ pi does **not** probe `/v1/models`, so what you declare is what it knows:
       "api": "openai-completions",
       "apiKey": "$MY_GATEWAY_KEY",
       "models": [
-        {
-          "id": "some-model",
-          "name": "Some Model",
-          "reasoning": false,
-          "input": ["text"],
-          "contextWindow": 131072,
-          "maxTokens": 8192,
-          "cost": { "input": 0, "output": 0, "cacheRead": 0, "cacheWrite": 0 }
-        }
+        { "id": "some-model", "contextWindow": 131072, "maxTokens": 8192 }
       ]
     }
   }
 }
 ```
 
-The `providers` wrapper is required — a bare provider map is rejected with
-`Invalid models.json schema: providers: must have required properties
-providers`, and pi then continues with the file ignored rather than failing
-loudly. A `Warning: errors loading models.json` line at startup is the only
-tell, so check it after every hand edit.
+- The `providers` wrapper is required, unlike in `auth.json`. A schema error
+  makes pi ignore the whole file; the only sign is
+  `Warning: errors loading models.json` when pi starts.
+- pi does not query `/v1/models`. It knows only the models listed here.
+- `contextWindow` defaults to 128000 and `maxTokens` to 16384. Set both.
+- `api` and `baseUrl` must be set on the model or its provider. Common values of
+  `api`: `openai-completions`, `openai-responses`, `anthropic-messages`,
+  `google-generative-ai`.
+- A local server without a key still needs a placeholder `apiKey`.
 
-`api` is one of `openai-completions`, `openai-responses`, `anthropic-messages`,
-`google-generative-ai`, plus the vendor-specific ones (`azure-openai-responses`,
-`openai-codex-responses`, `google-vertex`, `bedrock-converse-stream`,
-`mistral-conversations`, `pi-messages`). Both `api` and `baseUrl` must resolve
-for a custom model — from the model entry or the provider above it — or the
-entry is rejected. `id` is the only strictly required model field; omitted ones
-default, and two of those defaults are worth overriding on purpose:
-`contextWindow` falls back to 128000 and `maxTokens` to 16384, which will be
-silently wrong for a model that differs.
-
-Keyless local servers still need a placeholder `apiKey`: pi treats a model as
-unavailable until *some* credential resolves.
-
-Use this path whenever the vendor is not one of pi's ~40 built-ins. A common
-case in China: there is **no `bailian` / DashScope built-in** — Aliyun appears
-only as the `qwen-token-plan*` providers, so a Bailian endpoint has to be
-declared here as a custom OpenAI-compatible provider.
-
-The context window you declare here is pi's; duoduo's own model-context
-profiles are a **Claude-runtime** concept and do not apply to pi.
-
-### Verifying, without starting a session
+## Checking a provider
 
 ```bash
-pi auth check --provider deepseek --json   # {"status":"ready","provider":"deepseek","authType":"api_key"}
-pi --list-models deepseek                  # rows: provider, model, context, max-out, thinking, images
+pi auth check --provider deepseek --json
+pi --list-models deepseek
 ```
 
-Three things to know before reading the answers:
+- `ready` means a credential was found, not that it works.
+- `credentials_not_configured` means none was found. `invalid_state` means the
+  provider did not load, usually a `models.json` schema error.
+- `--list-models` leaves out providers without a credential, so a missing model
+  is usually a credential problem.
+- Both answer for your shell. `/model` in a pi session answers for the daemon:
+  it lists the providers declared in `models.json` or by an extension whose key
+  the daemon can see. A model listed in your shell but not there means the
+  daemon lacks the key. `/model` still accepts unlisted ids.
 
-- `auth check` reports whether a credential was **found**, not whether it
-  works — a syntactically fine but invalid key reports `ready`. The first real
-  turn is still where a bad key surfaces. The failure forms differ and say
-  different things: `not_ready` + `credentials_not_configured` means nothing
-  resolved, while `invalid` + `invalid_state` means the provider itself did not
-  load — with a hand-edited `models.json`, read that as a schema error, not a
-  credential problem.
-- `--list-models` is **already credential-filtered**: a provider with no
-  resolvable credential contributes no rows. So an id missing from the list is
-  usually an auth question, not a catalog question.
-- Both commands answer for **your** shell. Duoduo's in-session `/model` asks the
-  same question inside the daemon's environment, so a model that appears here
-  and not there is the env-var caveat above — the key is in your shell and not
-  in the daemon's. That divergence is the diagnostic, not a bug.
+## When a change takes effect
 
-`pi auth print-api-key` / `print-bearer-token` exist and are for feeding an
-external client. **Never run them to show a user their key** — printing a
-credential into a chat transcript or a log is the one thing this whole surface
-must not do. Do not pass keys as command-line arguments either (`ps` leak);
-write them into the file or the env file.
+A pi session keeps one worker process and does not re-read the profile between
+messages.
 
-### After configuring, force the worker rebuild
-
-A running pi session does not re-read the agent dir between messages. Once the
-credential is in place, `duoduo daemon restart -r "configured <provider> for pi"`
-— see the table above for which edits need this and which do not.
-
-## Runtime Selection
-
-Duoduo picks a runtime by specificity:
-
-1. Actor-level declaration, such as a channel descriptor, job
-   frontmatter, or partition frontmatter (`runtime: pi`).
-2. Channel-kind default in `kernel/config/<kind>.md`.
-3. Global default: `ALADUO_DEFAULT_RUNTIME` (`claude`, `codex`,
-   `grok`, `agy`, or `pi`).
-4. Conservative fallback: `claude`.
-
-**Pi has no silent Claude fallback.** An explicit `runtime: pi` (or a
-pi global default) whose session has no resolvable model is a hard
-failure at drain time, with the fix named in the reply. Codex, grok
-and agy take the same no-fallback posture when unavailable.
-
-## `/model` and `/effort` on pi
-
-Both are **store-only** on pi: the value persists immediately, and the
-per-session worker process is rebuilt with it on the next message —
-both are construction-time facts of the worker, so there is no live
-hot-switch and no next-turn surprise beyond that one rebuild.
-
-- `/model provider/modelId` — the id must carry the slash. A bare id
-  is rejected up front rather than guessing the provider. `/model
-  reset` clears the override, but a pi session still needs SOME model
-  source afterwards; with none, the next message fails actionably.
-- `/effort <level>` — the levels map 1:1 onto pi's native
-  thinking levels.
-
-`/model` with no argument on a pi session reports the stored id, or
-`(none set)` when there is none — never `(runtime default)`, which
-would be a lie on a runtime that has none. It also lists the model ids
-this installation can actually run, grouped by provider:
-
-```
-Usable now (`/model` also accepts any other id pi can resolve):
-- **bailian**: `bailian/qwen3.7-max`, `bailian/glm-5.1`, …
-- **glm-coding**: `glm-coding/glm-5.3`
-```
-
-Two rules decide what appears, and the second one is the useful one:
-
-- **Declared here** — from `models.json` or an extension that calls
-  `registerProvider`. Pi ships a large built-in provider catalog; none
-  of it is listed unless this installation asked for it.
-- **Credentialed for THIS daemon** — a provider you configured but whose
-  key the daemon cannot see is simply absent. That is deliberate: if you
-  configured something and cannot see it, the config is where to look.
-  Note the daemon is not your shell — a `$VAR` key that works when you
-  run `pi` in a terminal must also reach the daemon (see the pi
-  Caveats below), and this list is the surface that shows the difference.
-
-Absence never blocks anything: `/model <id>` still accepts any id pi can
-resolve. The list is answered by a short-lived worker that loads your
-extensions, so it costs a second or two and no tokens; if it cannot be
-produced the section is simply omitted.
-
-## Applying a change to `~/.pi/agent`
-
-**A pi session runs one long-lived worker process, and it does not
-re-read your agent dir between messages.** The worker is rebuilt only
-when one of its construction facts changes: model, effort, the settings
-seed, project-trust default, or the `pi.extensions` / `pi.skills`
-selection. Extension file contents, `models.json` and `auth.json` are
-not among them — the daemon cannot tell they changed.
-
-| what you edited | when it takes effect |
+| changed | takes effect |
 | --- | --- |
-| `/model`, `/effort` | next message |
-| `settings.json` behaviour + resource keys | next message |
-| `settings.json` `defaultModel` / `defaultProvider` / `enabledModels` / proxy / TUI keys | **never** — duoduo drops them; a restart does not help. Use `/model`. |
-| `settings.json` `cacheWarming` | **never** — duoduo keeps pi's default (`idle` since pi 1.5.1: between runs pi may re-send the last request to keep the provider cache warm) and drops the key. |
-| `pi.extensions` / `pi.skills` (below) | next message |
-| **an extension**, `models.json`, `auth.json`, a `/login`, project trust | **next worker build** |
+| `/model`, `/effort`, `pi.extensions`, `pi.skills`, most of `settings.json` | next message |
+| `models.json`, `auth.json`, a `/login`, an extension's code, project trust | when the worker is next built: `duoduo daemon restart -r "configured <provider> for pi"` |
+| `defaultModel`, `defaultProvider`, `enabledModels`, `cacheWarming`, proxy and TUI keys in `settings.json` | never; duoduo drops them. Use `/model` or `pi.model` |
 
-There is no duoduo equivalent of pi's `/reload`. To force the rebuild:
+A restart keeps each session's history. `/clear` also rebuilds the worker but
+drops the conversation.
 
-```bash
-duoduo daemon restart -r "installed <extension>"    # all pi sessions
-```
+`/model` answers from a separate short-lived worker. When it lists a new
+provider and the session still says the model is "not resolvable", rebuild the
+worker.
 
-A session that has completed a turn resumes its history from its session
-file on the next message. (`--wake <session>` is unrelated: it is for
-sessions whose turn the restart cut off, same as any runtime.) Leaving
-the session idle past `ALADUO_SESSION_IDLE_MS` also rebuilds it, as does
-`/clear` — but `/clear` throws the conversation away, so it is the wrong
-tool here.
-
-**The symptom that misleads people:** `/model` with no argument answers
-from a throwaway worker, so it lists a newly installed provider
-immediately while the running session still cannot use it. Catalog lists
-the provider **and** the live session calls that same model "not
-resolvable" ⇒ rebuild the worker.
-
-**When an extension fails to load, the error is not in the reply.** The
-worker logs it to stderr at debug level only — set
-`ALADUO_LOG_LEVEL=debug` to see `extension FAILED to load: …`. If the
-failed extension was the one registering the selected model, the user
-sees "model not resolvable", which blames the model id; otherwise the
-session runs on and only the log knows. On an installation where
-providers come from extensions, check the loader before the id.
-
-### Choosing which extensions load
-
-`pi.extensions` and `pi.skills` take `all` (the default) or `none`. The
-config lives in `kernel/config/<kind>.md` or a channel instance
-descriptor; **for a job it is the job file's own frontmatter**, and job
-creation APIs do not expose it.
+## Extensions and skills
 
 ```yaml
 pi:
-  extensions: none
+  extensions: none     # all (default) | none | a list of paths
+  skills: none
 ```
 
-`none` also drops every provider those extensions register — on a host
-whose models come from an extension, `none` makes them unresolvable.
+This goes in `kernel/config/<kind>.md` or a channel descriptor; for a job, in
+the job file. A channel value replaces the kind's.
 
-A list is accepted but is **not** a filter over discovered extensions:
-it turns discovery off and loads exactly the source paths given, so the
-entries must be paths, not names.
+- `none` also drops the providers that extensions register, so their models stop
+  resolving.
+- A list is not a filter by name. It turns discovery off and loads exactly the
+  paths given.
+- An invalid value is ignored, and the kind's value applies.
+- An extension that fails to load is not reported in the reply or the daemon
+  log. If it provided the selected model, the user sees "model not resolvable".
+  Start `pi` in a terminal under the daemon's account to see the load error.
 
-Instance **replaces** kind rather than unioning. An invalid value is
-logged and ignored, which means an instance falls back to the kind's
-selection, not to `all`.
+## Channels, jobs, partitions
 
-### Binding a channel to pi
+- A channel bound to pi from a setup card refuses its first message until a
+  model is set with `/model <provider>/<modelId>`. The refused message is not
+  replayed.
+- A job needs `runtime: pi` and `model: provider/modelId`. So does a partition,
+  unless the host sets `pi.model`. A partition without a model is skipped, never
+  run on Claude. It runs without a session file, so only files it writes last.
+- Partitions always load every extension and skill. `pi.*` in partition
+  frontmatter has no effect.
 
-A channel session bound to pi from a setup card is **not ready to talk
-yet** — there is no model until someone sets one, so the first message
-comes back refused. The Feishu bind confirmation says so inline; on
-surfaces that show only a toast, the refusal on the first message is
-where the operator finds out. Setting the model is a one-liner and the
-session works from the next message on:
+## Compaction
 
-```
-/model <provider>/<modelId>
-```
-
-The refusal is per MESSAGE, not per session: once the model is stored,
-the very next message runs. If a host instead keeps replaying the same
-refusal after a successful `/model`, it is running a build from before
-that fix — restarting the daemon clears it, and the stored model then
-takes effect.
-
-## Subconscious partitions
-
-A partition opts in with frontmatter `runtime: pi` **plus**
-`model: provider/modelId`. A pi partition without a model fails
-actionably (the error names the frontmatter fix) — it never falls
-through to Claude. Partition runs are stateless by construction: an
-in-memory pi session per tick, no session file written. Nothing
-survives a tick except files the partition itself writes.
-
-Partitions always load `extensions: all` / `skills: all` — partition
-frontmatter does not parse `pi.*`, so the selection above has no effect
-there.
-
-## ManageJob
-
-- Select `runtime: pi` when Pi appears in the available runtime list.
-  The job needs frontmatter `model: provider/modelId`.
-- `prompt_mode` applies to **claude, grok, and pi** (`append` default,
-  or `override`). Combining `prompt_mode` with `runtime: codex` is
-  rejected, and so is `override` with `runtime: agy`; combining it with
-  pi is accepted.
-- Delegation FROM a pi session is `ManageJob` — there is no `Agent`
-  tool on pi (see Caveats).
-
-## Context and compaction
-
-Pi runs its own threshold compaction and duoduo inherits the settings
-from `~/.pi/agent/settings.json`. The file is optional; these are pi's
-defaults:
+pi compacts by its own threshold, with the settings in
+`~/.pi/agent/settings.json`. Its defaults:
 
 ```json
-{
-  "compaction": {
-    "enabled": true,
-    "reserveTokens": 16384,
-    "keepRecentTokens": 20000
-  }
-}
+{ "compaction": { "enabled": true, "reserveTokens": 16384, "keepRecentTokens": 20000 } }
 ```
 
-It rides the settings seed, so an edit lands on the session's **next
-message** — no daemon restart (the settings-seed row of the table
-above). It is global to the agent dir: the same file governs the pi CLI
-a human runs by hand, and duoduo has no per-session override for it.
+An edit applies on the next message. The file is also used by the owner's own
+pi; duoduo has no per-session override. duoduo's idle auto-compaction is a
+second, separate layer: [idle-compaction.md](idle-compaction.md).
 
-### `keepRecentTokens` under-counts CJK by roughly 3x
+**`keepRecentTokens` keeps far more than it says in Chinese, Japanese and
+Korean.** pi counts four characters per token; Chinese text is about 1.5.
+Together with rounding to whole turns, one production Chinese session kept about
+73,000 tokens for a setting of 20,000, a factor of 3.7. Set the value to the
+wanted size divided by that factor. To measure it for a session, compare an
+assistant message's length with its `output_tokens` in the usage ledger.
 
-Pi sizes the retained slice with a `chars / 4` heuristic. That is
-correct for English and wrong for Chinese, Japanese and Korean, where a
-token is closer to 1.5 characters. Measured on a production Chinese
-session:
+## One-character replies
 
-| | |
-| --- | --- |
-| real ratio, assistant text | 1.28-1.85 chars/token (median ~1.55) |
-| heuristic assumes | 4 chars/token |
-| `keepRecentTokens` configured | 20,000 |
-| tokens actually retained | ~73,000 |
+A pi session that answers with a single character has a full context window, not
+a broken model. pi limits each reply to the space left, which has reached one
+token. The turn ends normally, no error appears, and every turn pays to write
+the whole context to the cache. The last record in
+`var/usage/<session_key>.jsonl` shows `output_tokens: 1` and a very large
+`cache_creation_input_tokens`. Tool calls come back with "was not executed: the
+response hit the output token limit".
 
-Two effects compound: the character heuristic (~2.6x) and whole-turn
-rounding, because the cut lands on a turn boundary and a large turn is
-kept entire. End to end the slice ran **~3.7x the configured budget**.
-
-So on a CJK session every compaction leaves a much higher floor than
-the number suggests, and the working room before the next one is much
-smaller. Size against the multiplier:
-
-```
-keepRecentTokens = desired_retained_tokens / 3.7
-```
-
-Measure the multiplier on the session rather than trusting 3.7:
-compare an assistant message's character count against the
-`output_tokens` its usage-ledger record carries. English-dominant
-sessions need no adjustment.
-
-### When the window fills anyway: one-character replies
-
-Pi caps each request's output at what the context window has left over.
-Once the conversation has filled the window that residue hits its floor
-of **1 token**, and the request goes out at that cap instead of
-failing. What the operator sees:
-
-- the reply is a single character, and it is a grammatical opening —
-  the first token of the answer the model meant to give
-- the turn finishes normally; no error surfaces anywhere in duoduo
-- cost is at maximum: the entire context is written to the prompt cache
-  every turn at a 0% hit rate
-
-`var/usage/<session_key>.jsonl` (or the `usage.get` RPC) carries the
-signature: `output_tokens: 1` next to a full
-`cache_creation_input_tokens`. Tool calls in that state are truncated
-mid-arguments and come back "was not executed: the response hit the
-output token limit".
-
-Recovery, in this order:
-
-1. `duoduo session model <session> <model-with-a-larger-window>`.
-   Compaction was observed to stop producing summaries while the window
-   was wedged; the model switch is what let it run again.
+1. `duoduo session model <session> <a model with a larger window>`. Compaction
+   was seen to fail until this was done.
 2. `duoduo session compact <session>`, then set the model back.
-3. Lower `keepRecentTokens` so the next floor leaves working room.
+3. Lower `keepRecentTokens` so the next compaction leaves room.
 
-Raising the declared `contextWindow` in a provider extension is not a
-fix unless the backend really serves the larger window — verify with an
-authenticated `GET <base_url>/v1/models` before editing the extension.
+Raising `contextWindow` in the profile helps only if the endpoint really serves
+that window.
 
-## Caveats
+## Behaviour to know
 
-These are protocol-level trade-offs, not "Pi is a second-class engine"
-issues:
-
-- **Check compatibility against the Pi version on the daemon's PATH.**
-  If Pi starts but the session cannot open, check whether the CLI
-  supports the duoduo extension and whether the selected provider
-  loaded. A successful version check alone cannot establish either.
-  Prompt override also requires Pi to expose separate tool and rule
-  sections. A version without those sections can still run ordinary
-  sessions.
-- **Extension-triggered runs outside a duoduo turn are "orphan runs".**
-  During a duoduo turn, a run deferred from an `agent_settled` handler
-  is not one: since pi 1.0 it finishes before that turn closes, so its
-  text is the turn's reply and its tokens count toward the turn. A run
-  with no owning duoduo turn is an orphan: its text does
-  not ride the turn's reply and **its tokens do not reach the usage
-  ledger at all** — ledger attribution is not implemented; the frame is
-  logged at debug level and dropped. Model calls an extension makes
-  through its own client (a subagent package, typically) are invisible
-  to duoduo for a different reason — they never reach the session at
-  all. Either way the turn under-reports its cost.
-- **A hard kill is not clean for detached shells.** The worker's
-  shutdown ladder kills the background process groups it can see, but
-  a `nohup`-style orphan that fully re-parented can survive — same
-  caveat as running pi in a terminal.
-- **`"$ENV_VAR"` API keys need the variable present in the daemon's
-  environment.** Deployments that start the daemon with a scrubbed
-  environment (`env -i`) must whitelist those variables, or those
-  providers fail with "No API key". The `!command` credential form is
-  immune (it runs a program instead of reading env).
-- **User `packages` sources may touch the network.** A settings
-  `packages` list pointing at git/npm sources resolves them on load —
-  on firewalled hosts, route or mirror them like any other dependency,
-  or the load stalls.
-- **Compaction is two-layer.** Pi's own threshold compaction stays on
-  (it inherits the user's pi settings — see Context and compaction
-  above, including the CJK sizing correction). Duoduo's idle
-  auto-compact ALSO applies to pi with the same two knobs as Claude
-  (`auto_compact_idle_minutes` + `auto_compact_min_context_tokens`),
-  OFF until both are set. Codex remains the only excluded runtime.
-- **Project trust is reused, never answered for duoduo's user.** A
-  directory is trusted because the user ran pi there once (or their
-  settings' `defaultProjectTrust` says `always`). Duoduo never
-  auto-confirms a trust prompt; an untrusted project simply loads no
-  project extensions.
-- **`permission_profile` does not apply to pi in v1.** Pi runs as a
-  bypass peer, exactly like Codex, Grok and Agy. Claude remains the only
-  runtime with the permission ladder.
-- **No `Agent` / `TaskStop` on pi.** Delegation is
-  `ManageJob` (spawn a job, get notified). Subconscious partitions
-  that want pi-native subagents can install a project `.pi/extensions`
-  package themselves — that is pi's own mechanism, not duoduo's.
-- **There is no tool allowlist on pi, deliberately.** Pi's own `tools`
-  option filters user-extension tools along with duoduo's, so duoduo
-  passes none and an extension's tools are active by default. The only
-  filter is `disallowedTools`, a denylist by tool name, read at worker
-  build time — changing it mid-session is deferred to the next rebuild.
-  Do not reason from Claude's `claude.tools` allowlist here; it is the
-  opposite shape.
+- An extension can start a run outside a duoduo turn, and its own client can
+  call models directly. Neither reaches the usage ledger, so the cost shown is
+  too low.
+- pi has no `Agent` tool. Delegate with `ManageJob`.
+- pi has no tool allowlist: every extension tool is active. The only filter is
+  `disallowedTools`, by tool name, applied when the worker is built.
+- `permission_profile` does not apply to pi, codex, grok or agy. They run
+  without permission prompts.
+- duoduo never answers a project trust prompt. A project counts as trusted only
+  when the owner trusted it in pi, or `defaultProjectTrust` is `always`.
+  Untrusted projects load no project extensions.
+- `packages` in `settings.json` with git or npm sources are fetched when loaded.
+  Behind a firewall the load stalls.
+- After a hard kill, a process an extension or command detached can survive.
+- `prompt_mode: override` needs a pi version that exposes its tool and rule
+  sections separately.

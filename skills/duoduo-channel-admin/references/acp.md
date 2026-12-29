@@ -1,51 +1,31 @@
 # ACP (Agent Client Protocol) bridge
 
-Guidance for `@openduo/channel-acp`. Load when the user's request
-involves editor integration (Zed, Cursor, or another ACP-speaking
-editor).
+For Zed and other editors that speak ACP. Package: `@openduo/channel-acp`.
 
-## Install and start
+**The editor starts the bridge.** `duoduo-acp`, the command in that package,
+speaks ACP over its stdin and stdout. Configure it as the agent command in the
+editor. `duoduo channel acp start` runs the bridge in the background without a
+usable stdin, so no editor can reach it that way.
 
 ```bash
-duoduo channel install @openduo/channel-acp
-duoduo channel acp start
+npm install -g @openduo/channel-acp     # puts duoduo-acp on PATH
+command -v duoduo-acp                   # use the absolute path if the editor resets PATH
 ```
 
-No credentials required. Each ACP session maps 1:1 to a daemon
-session — that's the main semantic difference from Feishu (where one
-chat_id owns a session and switching projects rotates cwd).
+- No credentials. The bridge uses the local daemon socket. With a runtime directory
+  other than `~/.aladuo`, set `ALADUO_RUNTIME_DIR` in the editor's agent
+  configuration.
+- Logs go to stderr, so look for them in the editor's agent log.
+  `ACP_LOG_LEVEL` sets the level.
 
-Lifecycle: `status | stop | logs | start`.
+## Sessions
 
-## Session lifecycle
+| Event | What happens |
+| --- | --- |
+| New editor session | session key `acp:<sessionId>`. The daemon creates its session at the first prompt |
+| Workspace | the editor's working directory is sent with each message and overrides `new_session_workspace` |
+| Editor closes the session | a running turn is cancelled and the bridge disconnects. The daemon session stays in `duoduo session list`; archive it to remove it |
+| Editor resumes the same session id | the same daemon session goes on, with its history |
 
-The ACP bridge keeps the editor-side ACP session and the daemon-side
-duoduo session in lockstep. When the editor opens a new ACP session,
-the bridge spawns the corresponding daemon session immediately so the
-editor's first prompt does not race the daemon's setup. When the
-editor closes the session, the bridge releases the daemon session
-cleanly.
-
-What this means for users:
-
-- A fresh editor session always sees the workspace it was opened
-  against — no "first prompt landed in the wrong cwd" race.
-- Closing the editor pane releases the daemon session; restarting the
-  pane gets a new session with no residual context.
-- `duoduo session list` will show one ACP session per active editor
-  pane; the editor close event removes it.
-
-If the editor and daemon disagree on workspace or the bridge appears
-stuck, `duoduo channel acp restart` cycles the bridge without
-restarting the daemon.
-
-The design rationale is in `docs/30-runtime/channels/AcpChannelDesign.md`
-in the source repo.
-
-## What to tell a confused user
-
-- ACP is a bridge, not a Feishu-style bot. The editor is the chat
-  surface; duoduo runs behind it as the agent backend.
-- ACP sessions don't have a setup card — the editor passes a
-  workspace path directly. If the editor and duoduo disagree on the
-  workspace, check the ACP client logs for the session init call.
+There is no setup card. An editor session configured with MCP servers is refused:
+`ACP MCP servers are not supported by this bridge yet.`

@@ -1,7 +1,5 @@
 # Operator console: `duoduo console`
 
-Needs duoduo 0.10 or later.
-
 ## Contents
 
 - [Which surface to use](#which-surface-to-use)
@@ -76,8 +74,7 @@ terminal, and any terminal inside tmux, shows the file name instead.
 **Archive a session.** `/archive` acts on the session in front and asks twice:
 first `y` / `n`, then the session's name typed in full (the word `archive` for
 a chat that has no name). The main session is refused. What archive moves is
-described under `duoduo session archive` in this skill's
-[SKILL.md](../SKILL.md).
+described in [SKILL.md](../SKILL.md#archive-and-recover-a-session).
 
 ## Commands
 
@@ -98,7 +95,7 @@ Typing `/` lists them.
 | `/cancel` | cancel the running turn |
 | `/archive` | archive the session in front |
 | `/quit` | leave; running turns continue |
-| `/clear` (`/reset`), `/status`, `/debug` (`#debug`), `/loop <text>` | act on your own conversation only; refused while another session is in front |
+| `/clear` (`/reset`), `/status`, `/debug` (`#debug`) | act on your own conversation only; refused while another session is in front |
 
 ## Keys
 

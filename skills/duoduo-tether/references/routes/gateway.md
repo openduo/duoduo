@@ -1,7 +1,7 @@
 # The owner's own front gateway (R6)
 
-Route notes. Read `setup.md` first: what these notes are, the requirements every route meets, and
-the route-neutral sections (grant handover, verification, persistence and handoff) that apply here.
+Read [setup.md](setup.md) first: its requirements, grant handover, verification, persistence and
+handoff sections apply here.
 
 ## R6: the owner's own front gateway
 
@@ -64,8 +64,6 @@ Defaults that commonly break the contract (check the gateway's current documenta
 - Do not touch: the gateway's other sites and their configuration.
 
 ## Grants
-
-Hand each to the owner as `setup.md` (Hand a grant to the owner) says.
 
 | Grant           | It grants                                                                                                  | Verify after                                                        |
 | --------------- | ---------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------- |
