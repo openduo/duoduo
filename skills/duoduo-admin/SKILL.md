@@ -76,7 +76,7 @@ session.
 - **`[duoduo:drain-error]`** at the start of a reply: the model turn failed, and
   the text has the original error. With a third-party compatible endpoint the
   usual cause is an unsupported `thinking` feature. Set
-  `DISABLE_ADAPTIVE=1 DISABLE_THINKING=1 DISABLE_INTERLEAVED_THINKING=1 MAX_THINKING_TOKENS=0`
+  `CLAUDE_CODE_DISABLE_ADAPTIVE_THINKING=1 CLAUDE_CODE_DISABLE_THINKING=1 DISABLE_INTERLEAVED_THINKING=1 MAX_THINKING_TOKENS=0`
   in `~/.config/duoduo/.env`, one per line, and restart the daemon.
 - A turn never moves to another runtime when the chosen one is unavailable or
   misspelled; it is refused.
