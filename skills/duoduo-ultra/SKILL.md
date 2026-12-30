@@ -33,8 +33,10 @@ without one needs one first.
 - Helpers share this session's directory. Two that edit the same file need a
   worktree each (`cwd_rel`).
 - A helper can start `once` forks of itself for bounded pieces.
-- Every fork pays to read the whole conversation. Lookups and write-ups go to an
-  ordinary job on a cheaper model.
+- Every fork reads the whole conversation. A `once` fork reads it from the cache on
+  Claude and Codex, so it runs on your model and effort only. A `keepalive` fork on
+  Codex reads it at full price once, and so does one on another model. Lookups and
+  write-ups go to an ordinary job on a cheaper model.
 
 What a helper reports is evidence for you to compare and combine. The person hears
 from you when something important was found, or when the information available is
