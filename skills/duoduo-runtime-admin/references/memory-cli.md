@@ -25,10 +25,10 @@ for the partitions that accept signals.
 
 | line in the output | meaning |
 | --- | --- |
-| `board`, `entity`, `node` | entries that need converging |
+| `board`, `node` | entries that need converging |
 | `gap` | the next stretch of the event log with no memory fragments yet, handed to `gradient-distiller` one bounded piece at a time |
 | `fold` | some fragment is newer than the last `intuition-weaver` run |
-| `board budget`, `board links`, `board headings` | the board is too long, has links that lead nowhere, or has headings |
+| `board budget`, `board links` | the board is too long, or has links that lead nowhere |
 | `activation` | which memory files are actually read |
 | `orphan islands` | groups of files that nothing on the board leads to |
 | `withheld <kind> → <partition>` | the partition does not accept that signal, with the reason |
@@ -36,7 +36,7 @@ for the partitions that accept signals.
 ## Single lints
 
 ```bash
-duoduo memory board-lint | entity-lint | node-lint [--notify] [--limit=N]
+duoduo memory board-lint | node-lint [--notify] [--limit=N]
 ```
 
 Read-only, unlike `check`; `--notify` posts.

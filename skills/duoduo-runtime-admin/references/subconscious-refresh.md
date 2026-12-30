@@ -70,7 +70,7 @@ the local file when they differ:
 ```yaml
 contract:
   partition: pattern-tracker
-  consumes: [node-converge.v1, revise.v1, orphan-newborn.v1]
+  consumes: [node-converge.v1, orphan-newborn.v1]
 ```
 
 It tells the daemon's memory check which signals this version of the prompt can
@@ -85,4 +85,19 @@ handle. It is not part of the prompt the model sees.
 
 So a refresh can switch the memory check on, and with it more background work.
 Do not edit the block by hand. `duoduo daemon status` shows each partition's
-state.
+state. A kind the installed version no longer sends may stay in the list; it
+does nothing.
+
+## When a partition keeps failing
+
+The daemon waits longer after each failed run and sends the main session one
+message with the last error, the runtime and the model. It sends the next one
+only after a run has gone through and the failures come back. The usual cause is
+a login or a key that no longer works: fix it, or give the partition another
+`runtime:` and `model:` in its frontmatter.
+
+## Leftovers of older prompts
+
+Once the current `intuition-weaver` and `gradient-distiller` prompts are in
+place, nothing reads `memory/effectiveness/` or
+`subconscious/gradient-distiller/scan-gap.cursor` any more. Both can be deleted.
