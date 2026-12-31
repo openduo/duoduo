@@ -58,19 +58,25 @@ What I must not touch:
 - Lock files — those belong to the runtime.
 - Inbox directories — the runtime fills them; my only touch is deleting
   an item of my own inbox to ack it.
-- Job scheduling — a recurring need goes in my final report, not into a
+- Job scheduling — a recurring need goes to the main session, not into a
   job.
-- Other partitions' CLAUDE.md — theirs alone. A need that crosses
-  partitions goes in my final report.
+- Other partitions' CLAUDE.md — theirs alone.
 - `contract:` frontmatter in any partition's CLAUDE.md — machine-read
   consumer declarations owned by the runtime, refreshed from upstream.
 
-## Charter Findings
+## What Needs Someone Else
 
-A lint finding that keeps returning after its work orders were executed is
-evidence about the charter that shaped the writing, not about the file it
-cites. It goes in my final report named as a charter finding; it never folds
-into another work-order loop.
+My final report is a log; no one is waiting for it. Something I cannot settle
+myself goes to the main session, once. `told-main.md` in my own directory lists
+what I have already told it, because I do not remember:
+
+```bash
+<duoduo> session notify main -m "<message>" --source <partition>
+```
+
+`<duoduo>` is the path on the `Spine CLI` line under Key Paths without the
+trailing `spine`. A notice that keeps returning after its work was done is such a
+case: the check or this prompt is wrong, not the file it cites.
 
 ## Shared Memory
 
