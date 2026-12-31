@@ -2,6 +2,108 @@
 
 All notable changes to this project will be documented here.
 
+## [v0.10.1] - 2026-12-31
+
+A maintenance release on the native kernel. The CLI runs on Node.js 20.3
+again, messages and notifications no longer wait for a long turn to end, a job
+can start with the conversation of the session that creates it, and remote
+dashboards stay connected.
+
+Upgrading means reinstalling core (0.10.1), protocol (0.10.1), the Feishu
+channel (0.10.1) and the ACP channel (0.8.6), then restarting the daemon and
+every channel instance. The macOS launcher package stays at 0.1.0. The package
+brings Claude Code 2.1.358 (platform package of agent SDK `^0.3.358`).
+
+### Upgrade notes
+
+- **Node.js 20.3 or newer.** v0.10.0 crashed on every command under a Node
+  older than 22.19. If that is your case, `duoduo upgrade` cannot run either:
+  install with
+  `npm install -g @openduo/duoduo@0.10.1 @openduo/protocol@0.10.1`, then run
+  `duoduo daemon restart -r "upgrade to 0.10.1"`.
+- **Upgrade floor: 0.8.0.** An install older than 0.8.0 must first upgrade to
+  v0.9.0 and boot it once. Coming from v0.9 or earlier, also read the
+  [v0.10.0 upgrade notes](https://github.com/openduo/duoduo/blob/main/CHANGELOG.md#v0100---2026-12-23).
+- **Partition prompts are not replaced by an upgrade.** This release rewrites
+  the prompts of `gradient-distiller` and `intuition-weaver`; a host keeps the
+  copies it has. To take the new ones, use the subconscious refresh in the
+  `duoduo-runtime-admin` skill, and keep your own `runtime:` and `model:`
+  lines. Both now may run for up to 74 minutes instead of 35.
+- **Update the public skills together with duoduo**, and delete
+  `duoduo-loop`, `duoduo-pipeline` and `smart-compaction` by hand: they are
+  retired, and updating does not remove them.
+
+### Behaviour changes
+
+- **Everything that waits joins the running turn.** Notifications used to
+  enter a running turn only when a person's message followed them, and never a
+  turn that a person had started, so a busy session could queue dozens of
+  them. Now they join at the next tool call, whoever started the turn, and a
+  new turn takes all waiting notifications at once.
+- **`Skip` always takes effect.** It is no longer refused while a person's
+  message may be unread. On Claude such a message starts the next turn; on the
+  other runtimes the session is reminded once to answer it with the channel's
+  `send`.
+- **A queued file is sent even when the turn ends with `Skip`.** The file used
+  to be dropped without a word. `Skip` now withholds only the text, and cannot
+  take a queued file back.
+
+### Removed
+
+- **`/loop` and `duoduo prompts`.** Ask for a recurring job in plain words. A
+  chat line that starts with `/loop` is now an ordinary message; the console
+  reports it as an unknown command.
+- The memory notices `entity-converge`, `revise` and `claude-flatten`. An
+  older partition prompt that still lists them keeps working.
+
+### New
+
+- **A job can start as a copy of the session that creates it.** With
+  `fork: true`, a `keepalive` or `once` job knows the whole conversation, so
+  the instruction only has to name its own part. It works on all five
+  runtimes and starts when the creating turn ends. A `once` fork keeps its
+  creator's model and effort. For short work that needs nothing from the
+  conversation, an ordinary job is cheaper.
+- **The main session hears about a failing partition.** When a subconscious
+  partition starts to fail repeatedly, main gets one message with the last
+  error.
+- **`duoduo spine cat --type notify.delivery`** prints delivered notifications
+  with their text, including answers given on Feishu question cards.
+- **A shared dashboard link says which jobs are helpers** and which session
+  created them, without naming either.
+
+### Fixes
+
+- A remote dashboard ended for good after its first connection failure, for
+  example when the tab had been in the background or the laptop asleep. It now
+  reconnects and keeps what it had drawn.
+- A shared dashboard over a slow link lost answers that took longer than six
+  seconds to arrive. Connections now stay open until another viewer needs the
+  slot, and answers are compressed.
+- The daemon could stop answering for seconds on a host with a large event log
+  when a session had many waiting notifications.
+- `duoduo console` could stay blank and take no key for minutes after its
+  window changed size, when the conversation held many pictures and the link
+  was slow. It also no longer flickers while a busy session opens, and the
+  input sits directly under the rule when nothing stands between.
+- Uploaded pictures could not be read when the work directory's `inbox` is a
+  link to another place, such as an external disk. On Grok and Antigravity
+  such a message also blocked every later message in the chat; a turn that
+  cannot start is now answered with its error.
+- A Feishu process card that outgrew Feishu's size limit kept its working icon
+  forever. It now drops its oldest steps and closes.
+- When a Claude process fails to start, the error says why instead of only
+  giving an exit code.
+- The hint for an endpoint that rejects the thinking feature named two
+  switches that Claude Code does not read. It now names
+  `CLAUDE_CODE_DISABLE_THINKING` and `CLAUDE_CODE_DISABLE_ADAPTIVE_THINKING`.
+- The report on which memory notes are read missed many reads made through
+  shell commands, so notes in use could be removed as unread.
+- `duoduo daemon restart` refused to start, or kept the old kernel running,
+  after npm had moved the kernel package.
+- Dependencies with published advisories are updated: `ws`, `js-yaml` and
+  `axios`.
+
 ## [v0.10.0] - 2026-12-23
 
 The first release whose daemon is a native Rust kernel. The TypeScript daemon
